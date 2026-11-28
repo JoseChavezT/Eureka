@@ -1050,6 +1050,17 @@ button.wft{background:var(--s2);border:1px solid var(--line2)}
 .pw-gs .k-btn span{flex:1;text-align:left}
 .pw-gs .k-btn b{font-family:var(--display);font-size:18px;opacity:.75}
 .pw-prog{text-align:center;color:var(--mut);font-size:13px;min-height:1.4em;margin-top:10px}
+.wsum.w2{grid-template-columns:repeat(2,1fr)}
+.wlab.wf,.wcard .flds.wf{grid-template-columns:34px 1fr 1fr 1fr 30px 34px!important}
+.wlab.wf.jr,.wcard .flds.wf.jr{grid-template-columns:34px 1fr 1fr 1fr 1fr 30px 34px!important}
+.wcard .flds.wf .wdel{width:34px}
+.wcard .wclr{width:30px;height:42px;display:grid;place-items:center;border-radius:10px;color:var(--mut2);background:none;padding:0}
+.wcard .wclr[disabled]{opacity:.25}
+.wcard .wclr:active{color:var(--yellow);background:rgba(250,204,21,.1)}
+.wcard.limpia input[data-f="pesoBruto"],.wcard.limpia input[data-f="pesoPalet"]{color:transparent;transition:color .18s}
+.wl-j>span{display:flex;align-items:baseline;justify-content:flex-end;gap:6px}
+.wl-j em{font-style:normal;font-family:var(--mono);font-size:14px;font-weight:800;color:var(--red)}
+.wl-j.dif>span{color:var(--red);animation:kPop .35s var(--k-ease)}
 #ekcam{z-index:35;background:#000;padding:0;color:#fff}
 #ekcam [hidden]{display:none!important}
 #ekcam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
@@ -6611,6 +6622,7 @@ function ekFechaWire(d){
    (lectores de rótulo y balanza sacados del APK PalletFlow Pesaje;
     la cámara, la hoja y el diseño son de EUREKA)
    ===================================================================== */
+IC.eraser = '<path d="m7 21-4.3-4.3a1 1 0 0 1 0-1.4l9.9-9.9a1 1 0 0 1 1.4 0l5.6 5.6a1 1 0 0 1 0 1.4L13 21"/><path d="M22 21H7M5 11l9 9"/>';
 IC.flash = '<path d="M13 2 3 14h9l-1 8 10-12h-9z"/>';
 IC.redo = '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>';
 IC.gal = '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3-3-9 9"/>';
@@ -6737,7 +6749,6 @@ function ekPzUbicar(p){
     const orig = base.jabOrig, jr = parseInt(d.jabas, 10) || 0;
     fila.jabas = jr && jr < orig ? String(jr) : '';
     const otras = dst.rows.filter(f => f.pzDe === base.pzSplit).reduce((a, f) => a + (parseInt(f.jabas, 10) || 0), 0);
-    if (fila.jabas && orig - otras > 0) base.jabas = String(orig - otras);
   }
   if (p.peso != null) fila.pesoBruto = String(p.peso);
   if (p.tara !== '' && p.tara != null && !parseFloat(fila.pesoPalet)) fila.pesoPalet = String(p.tara);
@@ -6787,8 +6798,10 @@ function ekRenderPeso(){
       const bc = f0.correlativoCode || (gr.li != null ? ekBigCode(g, gr.li) : '');
       const filas = gr.filas.map(x => ({ x, k:rows.indexOf(x) })).filter(o => !(o.x.groupEnd && pfFilaVacia(o.x) && gr.filas.length > 1));
       const jr = lote.jarras ? ' jr' : '';
-      return `<div class="wl" style="--lc:${ekLoteColor(lote.lote || f0.campo)}"><h5><span class="wl-a"><b class="wl-c">${esc(bc ? ekFmtCorr(bc) : (f0.campo || lote.lote || '—'))}</b><small>${bc ? esc(f0.campo || lote.lote || '') + ' · ' : ''}${esc(lote.variedad || f0.varAbbr || '')}</small></span><span class="wl-j">${lote.cantidad || 0}<small>jabas</small></span></h5>
-        <div class="wlab wf${jr}"><span></span><span>P. bruto</span><span>Parihuela</span><span>Jabas</span>${lote.jarras ? '<span>Jarras</span>' : ''}<span></span></div>
+      // jabas del lote: FIJAS (las de la guía). Si lo pesado no suma igual, se pone en rojo con la diferencia
+      const fija = parseInt(lote.cantidad, 10) || 0, suma = filas.reduce((a, o) => a + (parseInt(o.x.jabas, 10) || 0), 0), dif = fija && gr.li != null && !(() => { try { return ekCalc(g, lote).sinJabas; } catch (e) { return false; } })() ? suma - fija : 0;
+      return `<div class="wl" style="--lc:${ekLoteColor(lote.lote || f0.campo)}"><h5><span class="wl-a"><b class="wl-c">${esc(bc ? ekFmtCorr(bc) : (f0.campo || lote.lote || '—'))}</b><small>${bc ? esc(f0.campo || lote.lote || '') + ' · ' : ''}${esc(lote.variedad || f0.varAbbr || '')}</small></span><span class="wl-j ${dif ? 'dif' : ''}"><span>${dif ? `<em>${dif > 0 ? '+' : ''}${dif}</em>` : ''}${fija.toLocaleString('es-PE')}</span><small>jabas</small></span></h5>
+        <div class="wlab wf${jr}"><span></span><span>P. bruto</span><span>Parihuela</span><span>Jabas</span>${lote.jarras ? '<span>Jarras</span>' : ''}<span></span><span></span></div>
         ${filas.map(o => {
           const x = o.x; tot++;
           const b = parseFloat(x.pesoBruto) || 0, p = parseFloat(x.pesoPalet) || 0, j = parseInt(x.jabas, 10) || 0, nn = b && p ? b - p : 0;
@@ -6800,14 +6813,13 @@ function ekRenderPeso(){
           if (j > ekCapLote(g, lote)) w.push(`Más jabas (${j}) que la capacidad del pallet (${ekCapLote(g, lote)}).`);
           const pz = x.pz;
           if (pz && pz.d && pz.d.jabas && j && +pz.d.jabas !== j && !x.pzDe && x.jabOrig == null) w.push(`El rótulo dice ${pz.d.jabas} jabas.`);
-          if (x.pzDe && !j) w.push('Pallet partido: escribe sus jabas.');
           const ft = pz ? `<button class="wft" data-pz="${esc(pz.id)}" aria-label="Fotos del pallet">${pz.mini ? `<img src="${pz.mini}" alt="">` : ico('camera', 'ico-sm')}<i class="${pz.peso == null ? 'bad' : ''}"></i></button>` : '<span class="wft"></span>';
           return `<div class="wcard ${w.length ? 'warn' : b ? 'done' : ''} ${pz && pz.id === flash ? 'pzflash' : ''}" data-g="${key}" data-row="${o.k}">
             <div class="flds wf${jr}">${ft}<input data-f="pesoBruto" inputmode="decimal" type="number" step="0.1" value="${esc(x.pesoBruto || '')}" placeholder="0" aria-label="Peso bruto">
               <input data-f="pesoPalet" inputmode="decimal" type="number" step="0.1" value="${esc(x.pesoPalet || '')}" placeholder="0" aria-label="Parihuela">
               <input data-f="jabas" inputmode="numeric" type="number" value="${esc(x.jabas || '')}" placeholder="0" aria-label="Jabas">
               ${lote.jarras ? `<input data-f="jarras" inputmode="numeric" type="number" value="${esc(x.jarras || (j ? j * 12 : ''))}" aria-label="Jarras">` : ''}
-              <button class="wdel" data-delrow aria-label="Quitar pallet">${ico('trash', 'ico-sm')}</button></div>
+              <button class="wclr" data-clrrow aria-label="Borrar peso" ${b || p ? '' : 'disabled'}>${ico('eraser', 'ico-sm')}</button><button class="wdel" data-delrow aria-label="Quitar pallet">${ico('trash', 'ico-sm')}</button></div>
             ${w.length ? `<div class="warnline">${esc(w.join(' '))}</div>` : ''}</div>`;
         }).join('')}
         <button class="k-btn sm wadd" data-addrow data-g="${key}" data-after="${rows.indexOf(filas[filas.length - 1] ? filas[filas.length - 1].x : gr.filas[0])}">${ico('plus', 'ico-sm')}Pallet</button></div>`;
@@ -6822,17 +6834,17 @@ function ekRenderPeso(){
   const titulo = todas.length > 1 ? `${todas.length} guías` : (todas[0].g.numero_guia || '');
   ekSetHTML(el, `<div class="hdr"><button class="back" id="psBack" aria-label="Volver">${ico('left')}</button><div class="ttl dt-ttl"><span class="dt-logo">${ekLogo(r0.codigo)}</span><b>Pesos · ${esc(titulo)}</b></div><div class="right"><button class="ibtn ps-cam" id="psCam" aria-label="Completar con la cámara">${ico('camera')}</button></div></div>
     ${ult}
-    <div class="wsum"><div><span>Pesados</span><b class="num">${hechos}/${tot}</b></div><div><span>Neto</span><b class="num">${neto.toLocaleString('es-PE', { maximumFractionDigits:1 })}</b></div><div><span>Kg/jaba</span><b class="num">${jabN && neto ? (neto / jabN).toFixed(2) : '—'}</b></div></div>
+    <div class="wsum w2"><div><span>Pesados</span><b class="num">${hechos}/${tot}</b></div><div><span>Kg/jaba</span><b class="num">${jabN && neto ? (neto / jabN).toFixed(2) : '—'}</b></div></div>
     <div class="wprog"><i style="width:${tot ? Math.round(hechos / tot * 100) : 0}%"></i></div>
     <div class="body" id="psBody">${sinH}${bloques}</div>
-    <div class="footbar ps-foot"><button class="btn" id="psXls">${ico('download', 'ico-sm')}Excel</button><button class="btn ps-wa" id="psFotos" ${ekPzTodos(recs).some(x => !x.sin) ? '' : 'disabled'}>${ico('share', 'ico-sm')}Fotos</button><button class="btn white" id="psHoja">${ico('sheet', 'ico-sm')}Hoja</button></div>`);
+    <div class="footbar ps-foot"><button class="btn ps-wa" id="psFotos" ${ekPzTodos(recs).some(x => !x.sin) ? '' : 'disabled'}>${ico('share', 'ico-sm')}Fotos</button><button class="btn white" id="psHoja">${ico('sheet', 'ico-sm')}Hoja de peso</button></div>`);
   const gDe = c => { const [ri, gi] = String(c.dataset.g).split('.'); return recs[+ri].guias[+gi]; };
   $id('psBack').onclick = () => { ekClose('peso'); ekRender(); };
   el.querySelectorAll('.wcard input').forEach(inp => inp.addEventListener('change', () => {
     if (!inp.isConnected || EK.ui._busyR) return;
     const c = inp.closest('.wcard'), g = gDe(c), rows = getHojaRows(g), x = rows[+c.dataset.row];
     x[inp.dataset.f] = inp.value.trim();
-    if (inp.dataset.f === 'jabas' && x.pzDe) { const bs = rows.find(f => f.pzSplit === x.pzDe); if (bs && bs.jabOrig) { const ot = rows.filter(f => f.pzDe === x.pzDe).reduce((a, f) => a + (parseInt(f.jabas, 10) || 0), 0); if (bs.jabOrig - ot > 0) bs.jabas = String(bs.jabOrig - ot); } }
+    if (false && inp.dataset.f === 'jabas' && x.pzDe) { const bs = rows.find(f => f.pzSplit === x.pzDe); if (bs && bs.jabOrig) { const ot = rows.filter(f => f.pzDe === x.pzDe).reduce((a, f) => a + (parseInt(f.jabas, 10) || 0), 0); if (bs.jabOrig - ot > 0) bs.jabas = String(bs.jabOrig - ot); } }
     g.hojaPesoOverride = rows; ekSave();
     const y = $id('psBody').scrollTop; ekRenderPeso(); $id('psBody').scrollTop = y;
     const sig = $id('peso').querySelector(`.wcard[data-g="${c.dataset.g}"][data-row="${c.dataset.row}"] input[data-f="${inp.dataset.f === 'pesoBruto' ? 'pesoPalet' : 'jabas'}"]`); if (sig && inp.dataset.f === 'pesoBruto') sig.focus({ preventScroll:true });
@@ -6851,9 +6863,13 @@ function ekRenderPeso(){
     rows.splice(k + 1, 0, { lote:'', campo:'', codigo:'', clp:'', pesoBruto:'', pesoPalet:'', jabas:'', obs:'' });
     ekRegroup(rows, g); g.hojaPesoOverride = rows; ekSave(); ekRenderPeso();
   });
+  el.querySelectorAll('[data-clrrow]').forEach(b => b.onclick = () => {
+    const c = b.closest('.wcard'), g = gDe(c), rows = getHojaRows(g), x = rows[+c.dataset.row];
+    x.pesoBruto = ''; x.pesoPalet = ''; g.hojaPesoOverride = rows; ekSave(); ekVibrar();
+    c.classList.add('limpia'); setTimeout(() => ekRenderPeso(), 180);
+  });
   el.querySelectorAll('[data-pz]').forEach(b => b.onclick = () => ekPzSheet(b.dataset.pz));
   $id('psHoja').onclick = () => ekHojaSheet(recs);
-  $id('psXls').onclick = () => ekExcelPeso(recs.length === 1 ? r0 : Object.assign({}, r0, { guias:todas.map(t => t.g) }));
   $id('psCam').onclick = () => ekCam(recs.map(r => r.id));
   $id('psFotos').onclick = () => ekPzEnviarSheet(recs);
   if (flash) { const c = el.querySelector('.wcard.pzflash'); if (c) { const b2 = $id('psBody'), rc = c.getBoundingClientRect(), rb = b2.getBoundingClientRect(); if (rc.bottom > rb.bottom - 90 || rc.top < rb.top) b2.scrollBy({ top:rc.top - rb.top - rb.height / 3, behavior:'smooth' }); } }
