@@ -1126,6 +1126,24 @@ button.wft{background:var(--s2);border:1px solid var(--line2)}
 .rp-f em{position:absolute;top:6px;right:8px;font-style:normal;font-size:9px;font-weight:800;color:var(--yellow);text-transform:uppercase}
 .rp-nuevo{width:100%}
 .cm-aviso{position:absolute;z-index:4;left:14px;right:14px;top:calc(120px + var(--sat));padding:10px 14px;border-radius:14px;background:rgba(127,29,29,.9);color:#fff;font-size:12.5px;font-weight:600;text-align:center}
+/* esquinas en vivo y etiqueta: estilos del APK de Pesaje */
+#ekcam{--acento:#9be15d;--acento-txt:#000;--sup3:#222;--texto:#fff;--dur:1;--rot:0deg}
+#capaAR{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden}
+#arSvg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#ekcam .ar{opacity:0;transition:opacity calc(200ms * var(--dur))}
+#ekcam .ar.visible{opacity:1}
+#ekcam .ar path{fill:none;stroke:var(--acento);stroke-width:4.5;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 2px rgba(0,0,0,.65));transition:stroke calc(200ms * var(--dur)),stroke-width calc(200ms * var(--dur))}
+#ekcam .ar.parcial path{stroke:rgba(255,255,255,.75);stroke-width:3}
+#ekcam .etq{position:absolute;left:-999px;top:-999px;transform:translate(-50%,-50%) rotate(var(--rot));white-space:nowrap;background:rgba(0,0,0,.86);color:var(--texto);border-radius:999px;padding:8px 14px;font-weight:800;font-size:.95em;display:flex;gap:8px;align-items:center;opacity:0;transition:opacity calc(200ms * var(--dur)),transform calc(260ms * var(--dur)) cubic-bezier(.2,.8,.2,1)}
+#ekcam .etq.visible{opacity:1}
+#ekcam .etq em{font-style:normal;color:var(--acento)}
+#ekcam .etq .peso{font-size:1.7em;letter-spacing:-.02em}
+#ekcam .puntos{display:inline-flex;gap:4px}#ekcam .puntos i{width:9px;height:9px;border-radius:50%;background:var(--sup3);transition:background calc(150ms * var(--dur))}#ekcam .puntos i.on{background:var(--acento)}
+#ekcam .cargando{display:inline-flex;gap:6px;padding:2px 4px}
+#ekcam .cargando i{width:9px;height:9px;border-radius:50%;background:var(--sup3);animation:pzCarga calc(900ms * var(--dur) + 1ms) infinite ease-in-out}
+#ekcam .cargando i:nth-child(2){animation-delay:calc(150ms * var(--dur))}#ekcam .cargando i:nth-child(3){animation-delay:calc(300ms * var(--dur))}
+@keyframes pzCarga{0%,100%{background:var(--sup3);transform:scale(.85)}40%{background:var(--acento);transform:scale(1.1)}}
+#ekcam .cm-sh .cm-ring{stroke:var(--acento)}
 #ekcam{z-index:35;background:#000;padding:0;color:#fff}
 #ekcam [hidden]{display:none!important}
 #ekcam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
@@ -7165,7 +7183,7 @@ async function ekCam(ids, dest){
     <div class="cm-top"><div class="cm-l"><button class="cm-ib" id="cmGal" aria-label="Elegir foto">${ico('gal')}</button><button class="cm-ib" id="cmTorch" aria-label="Linterna" hidden>${ico('flash')}</button></div>
       <div class="cm-paso">${dest ? `<b>${cl}</b>` : `<b id="cmN">Pallet 1</b><span class="cm-steps"><i id="cmS1">Rótulo</i><i id="cmS2">Balanza</i></span>`}</div>
       <div class="cm-r"><button class="cm-ib" id="cmX" aria-label="Cerrar">${ico('x')}</button></div></div>
-    <div class="cm-frame rot" id="cmFr"><i></i><i></i><i></i><i></i><span class="cm-scan"></span></div><svg class="cm-ar" id="cmAr"><path d=""/></svg><div class="cm-etq" id="cmEtq"></div>
+    <div class="cm-frame rot" id="cmFr"><i></i><i></i><i></i><i></i><span class="cm-scan"></span></div><div id="capaAR"><svg id="arSvg"><g id="arRot" class="ar"><path d=""/></g><g id="arBal" class="ar"><path d=""/></g></svg><div class="etq" id="etqRot"></div><div class="etq" id="etqBal"></div></div>
     <div class="cm-hint" id="cmH"></div>
     <div class="cm-low"><button class="cm-ult" id="cmUlt" hidden></button><button class="cm-seg" id="cmSeg" hidden>Seguir sin peso</button><div class="cm-zoom" id="cmZ"></div></div>
     <div class="cm-bot">${dest ? '<span class="cm-sp"></span>' : `<button class="cm-hoja" id="cmHoja"><b id="cmCnt">0/0</b><small>Hoja</small></button>`}
@@ -7457,7 +7475,7 @@ async function ekCam(ids, dest){
     <div class="cm-top"><div class="cm-l"><button class="cm-ib" id="cmGal" aria-label="Elegir foto">${ico('gal')}</button><button class="cm-ib" id="cmTorch" aria-label="Linterna" hidden>${ico('flash')}</button></div>
       <div class="cm-paso">${dest ? `<b>${cl}</b>` : `<b id="cmN">Pallet 1</b><span class="cm-steps"><i id="cmS1">Rótulo</i><i id="cmS2">Balanza</i></span>`}</div>
       <div class="cm-r"><button class="cm-ib" id="cmX" aria-label="Cerrar">${ico('x')}</button></div></div>
-    <div class="cm-frame rot" id="cmFr"><i></i><i></i><i></i><i></i><span class="cm-scan"></span></div><svg class="cm-ar" id="cmAr"><path d=""/></svg><div class="cm-etq" id="cmEtq"></div>
+    <div class="cm-frame rot" id="cmFr"><i></i><i></i><i></i><i></i><span class="cm-scan"></span></div><div id="capaAR"><svg id="arSvg"><g id="arRot" class="ar"><path d=""/></g><g id="arBal" class="ar"><path d=""/></g></svg><div class="etq" id="etqRot"></div><div class="etq" id="etqBal"></div></div>
     <div class="cm-hint" id="cmH"></div>
     <div class="cm-low"><button class="cm-ult" id="cmUlt" hidden></button><div class="cm-zrow"><button class="cm-autob ${C.auto ? 'on' : ''}" id="cmAuto">${ico('auto', 'ico-sm')}<span>Auto</span></button><div class="cm-zoom" id="cmZ"></div></div></div>
     <div class="cm-bot">${dest ? '<span class="cm-sp"></span>' : `<button class="cm-hoja" id="cmHoja"><b id="cmCnt">0/0</b><small>Hoja</small></button>`}
@@ -7494,7 +7512,7 @@ function ekCamAviso(t){ const e = $id('cmAviso') || (() => { const d = document.
 function ekCamPaso(paso){
   const C = EKCAM.s; if (!C) return;
   C.paso = paso; if (C.est) C.est.reiniciar();
-  C.vr = null; C.vivoRot = null; C.movs = []; C.nits = []; clearTimeout(C.autoT); C.autoT = null; C.hintFijo = false; ekArOcultar();
+  C.vr = null; C.vivoRot = null; C.rotListo = null; C.rotClave = ''; C.rotT = 0; C.vivoPeso = null; C.balT = 0; C.balVistoT = 0; C.autoDesde = 0; C.zona = null; C.movs = []; C.nits = []; clearTimeout(C.autoT); C.autoT = null; C.hintFijo = false; ekArOcultar();
   const fr = $id('cmFr'); if (fr) { fr.classList.toggle('rot', paso === 'rot'); fr.classList.toggle('bal', paso === 'bal'); fr.classList.toggle('fin', paso === 'fin'); }
   const sh = $id('cmSh'); if (sh) { sh.classList.remove('auto'); sh.style.setProperty('--prog', 0); }
   ekCamPintar();
@@ -7783,6 +7801,246 @@ function ekTachado(img, it){
     if (best / W > .82) return true;
   }
   return false;
+}
+
+/* =====================================================================
+   EUREKA 10.8 — Esquinas en vivo COPIADAS del APK de Pesaje (app.js):
+   itemsZona, zonaRotulo, cajaACuad, esquinasDe, puntosPlantilla, homografia, cuadRotulo,
+   ponerAR, ocultarAR, animarAR, dibujarEsquinas, ubicarChip, PUNTOS_CARGA y autoCaptura.
+   ===================================================================== */
+const PZAR = (() => {
+  const RT = () => window.PFRotulo, RG = () => window.PFReglas;
+  function aPantalla(o, x, y) {   // coordenadas de la imagen VERTICAL (como se ve) → pantalla (vista que "cubre")
+    const W = o.wp || o.w, H = o.hp || o.h, vw = innerWidth, vh = innerHeight, s = Math.max(vw / W, vh / H);
+    return [x * s + (vw - W * s) / 2, y * s + (vh - H * s) / 2, s];
+  }
+  function itemsZona(items) {
+    const c = RT().buscarCorrelativo(items);
+    if (!(c && c.item.h)) return items;
+    const k = c.item, cx = k.x + k.w / 2, cy = k.y + k.h / 2;
+    return items.filter(i => i.h >= k.h * 0.33 && Math.abs(i.x + i.w / 2 - cx) <= k.w * 1.5 && i.y + i.h / 2 >= cy - k.h * 4.5 && i.y + i.h / 2 <= cy + k.h * 9);
+  }
+  function zonaRotulo(items, vertical) {
+    const z = itemsZona(items); if (!z.length) return null;
+    const bx = vertical ? z.map(i => i.p || i) : z;
+    const x0 = Math.min(...bx.map(i => i.x)), y0 = Math.min(...bx.map(i => i.y)), x1 = Math.max(...bx.map(i => i.x + i.w)), y1 = Math.max(...bx.map(i => i.y + i.h));
+    return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+  }
+  const cajaACuad = c => c && [[c.x, c.y], [c.x + c.w, c.y], [c.x + c.w, c.y + c.h], [c.x, c.y + c.h]];
+  function esquinasDe(i, campo) {
+    if (i[campo]) return i[campo];
+    const b = campo === 'cp' ? (i.p || i) : i;
+    return [[b.x, b.y], [b.x + b.w, b.y], [b.x + b.w, b.y + b.h], [b.x, b.y + b.h]];
+  }
+  function puntosPlantilla(items, campo) {
+    campo = campo || 'cp';
+    items = items.map(i => Object.assign({}, i, { cp: esquinasDe(i, campo), _orig: i }));
+    const ps = [], c0 = RT().buscarCorrelativo(items.map(i => i._orig)), c = c0 && { item: items.find(i => i._orig === c0.item) };
+    const izq = i => [(i.cp[0][0] + i.cp[3][0]) / 2, (i.cp[0][1] + i.cp[3][1]) / 2];
+    const der = i => [(i.cp[1][0] + i.cp[2][0]) / 2, (i.cp[1][1] + i.cp[2][1]) / 2];
+    const cen = i => [(i.cp[0][0] + i.cp[1][0] + i.cp[2][0] + i.cp[3][0]) / 4, (i.cp[0][1] + i.cp[1][1] + i.cp[2][1] + i.cp[3][1]) / 4];
+    for (const i of items) {
+      const t = i.text.toUpperCase().replace(/\s+/g, '');
+      if (c && i === c.item) ps.push([cen(i), [105, 48.6]]);
+      else if (/^\d{2}\/\d{2}\/\d{4}$/.test(t)) ps.push([izq(i), [9, 13.1]]);
+      else if (/^(EG07|T013|EGO7|TO13)-?\d{3,6}$/.test(t)) ps.push([der(i), [198, 13.1]]);
+      else if (/^\d{1,3}JABAS$/.test(t)) ps.push([izq(i), [14, 71.4]]);
+      else if (/^(LT-?\d{1,3}|MD\d)$/.test(t)) ps.push([der(i), [180.5, 72.8]]);
+      else if (/^COD[:.]/.test(t) && !/MATERIAL/.test(t)) { ps.push([izq(i), [14, 115.2]]); if (/CLP/.test(t)) ps.push([der(i), [192.3, 115.2]]); }
+      else if (/^CLP/.test(t)) ps.push([der(i), [192.3, 115.2]]);
+      else if (/MATERIAL/.test(t)) ps.push([izq(i), [28, 133.4]]);
+      else if (/^V\d$/.test(t)) ps.push([cen(i), [9, 136.9]]);
+      else if (/^\d{1,2}\/\d{1,2}$/.test(t)) ps.push([cen(i), [191, 137.7]]);
+      else if (RG().LABEL_TABLE.some(r => RG().norm(r.variedad) === RG().norm(t))) ps.push([cen(i), [105, 93.7]]);
+    }
+    return ps;
+  }
+  // Homografía (DLT con normalización) de la plantilla (mm) a la imagen
+  function homografia(ps) {
+    if (ps.length < 4) return null;
+    const norm = pts => { const mx = pts.reduce((a, p) => a + p[0], 0) / pts.length, my = pts.reduce((a, p) => a + p[1], 0) / pts.length;
+      const d = pts.reduce((a, p) => a + Math.hypot(p[0] - mx, p[1] - my), 0) / pts.length || 1, k = Math.SQRT2 / d;
+      return { T: [k, 0, -k * mx, 0, k, -k * my, 0, 0, 1], f: p => [(p[0] - mx) * k, (p[1] - my) * k] }; };
+    const A = norm(ps.map(p => p[1])), Bn = norm(ps.map(p => p[0]));
+    const M = [], v = [];
+    ps.forEach(([img, tpl]) => {
+      const [x, y] = A.f(tpl), [u, w] = Bn.f(img);
+      M.push([x, y, 1, 0, 0, 0, -u * x, -u * y]); v.push(u);
+      M.push([0, 0, 0, x, y, 1, -w * x, -w * y]); v.push(w);
+    });
+    const N = Array.from({ length: 8 }, (_, r) => Array.from({ length: 9 }, (_, c2) => c2 < 8 ? M.reduce((a, row) => a + row[r] * row[c2], 0) : M.reduce((a, row, k) => a + row[r] * v[k], 0)));
+    for (let c2 = 0; c2 < 8; c2++) {
+      let piv = c2; for (let r = c2 + 1; r < 8; r++) if (Math.abs(N[r][c2]) > Math.abs(N[piv][c2])) piv = r;
+      if (Math.abs(N[piv][c2]) < 1e-9) return null;
+      [N[c2], N[piv]] = [N[piv], N[c2]];
+      for (let r = 0; r < 8; r++) if (r !== c2) { const f = N[r][c2] / N[c2][c2]; for (let k = c2; k < 9; k++) N[r][k] -= f * N[c2][k]; }
+    }
+    const h = N.map((row, r) => row[8] / row[r]).concat(1);
+    const Hn = [[h[0], h[1], h[2]], [h[3], h[4], h[5]], [h[6], h[7], 1]];
+    const Ti = Bn.T, kB = Ti[0];
+    return p => {
+      const t = A.f(p), X = Hn[0][0] * t[0] + Hn[0][1] * t[1] + Hn[0][2], Y = Hn[1][0] * t[0] + Hn[1][1] * t[1] + Hn[1][2], Z = Hn[2][0] * t[0] + Hn[2][1] * t[1] + Hn[2][2];
+      return [X / Z / kB - Ti[2] / kB, Y / Z / kB - Ti[5] / kB];
+    };
+  }
+  const BLOQUE = [[3, 5], [205, 5], [205, 146], [3, 146]];   // contenido impreso del rótulo (mm)
+  const CORR_ANCHO = 102.5, CORR_CX = 105, CORR_CY = 48.6;
+  function cuadRotulo(items, campo) {
+    campo = campo || 'cp';
+    const c = RT().buscarCorrelativo(items); if (!c) return cajaACuad(zonaRotulo(items, campo === 'cp'));
+    const k = c.item, q = esquinasDe(k, campo), [p0, p1, p2, p3] = q;
+    const lu = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) || 1;
+    const ps = puntosPlantilla(items, campo);
+    const H = ps.length >= 5 ? homografia(ps) : null;
+    if (H) {
+      const err = ps.reduce((a, [img, tpl]) => { const m = H(tpl); return a + Math.hypot(m[0] - img[0], m[1] - img[1]); }, 0) / ps.length;
+      const cuad = BLOQUE.map(H);
+      const conv = cuad.every((p, n) => { const a = cuad[n], b = cuad[(n + 1) % 4], d = cuad[(n + 2) % 4]; return ((b[0] - a[0]) * (d[1] - b[1]) - (b[1] - a[1]) * (d[0] - b[0])) > 0; });
+      if (err < lu * 0.06 && conv && cuad.every(p => isFinite(p[0]) && isFinite(p[1]))) return cuad;
+    }
+    const s = lu / CORR_ANCHO, eu = [(p1[0] - p0[0]) / lu, (p1[1] - p0[1]) / lu], ev = [-eu[1], eu[0]];
+    const cx = (p0[0] + p1[0] + p2[0] + p3[0]) / 4, cy = (p0[1] + p1[1] + p2[1] + p3[1]) / 4;
+    return BLOQUE.map(([mx, my]) => { const dx = (mx - CORR_CX) * s, dy = (my - CORR_CY) * s; return [cx + eu[0] * dx + ev[0] * dy, cy + eu[1] * dx + ev[1] * dy]; });
+  }
+  const PUNTOS_CARGA = '<span class="cargando" aria-label="Leyendo"><i></i><i></i><i></i></span>';
+  const AR = { arRot: { cur: null, tgt: null, vis: false }, arBal: { cur: null, tgt: null, vis: false } };
+  const chipDe = id => document.getElementById(id === 'arRot' ? 'etqRot' : 'etqBal');
+  function ponerAR(id, o, q, html, listo, pad) {
+    const st = AR[id], g = document.getElementById(id), chip = chipDe(id); if (!g || !chip) return;
+    if (!q) { st.vis = false; g.classList.remove('visible'); chip.classList.remove('visible'); return; }
+    pad = pad || 12;
+    let sp = q.map(([x, y]) => aPantalla(o, x, y).slice(0, 2));
+    const cx = sp.reduce((a, p) => a + p[0], 0) / 4, cy = sp.reduce((a, p) => a + p[1], 0) / 4;
+    sp = sp.map(([x, y]) => { const dx = x - cx, dy = y - cy, d = Math.hypot(dx, dy) || 1; return [x + dx / d * pad * 1.4, y + dy / d * pad * 1.4]; });
+    st.tgt = sp; if (!st.vis || !st.cur) st.cur = sp.map(p => p.slice());
+    st.vis = true; st.listo = listo;
+    g.classList.add('visible'); g.classList.toggle('parcial', !listo);
+    chip.innerHTML = html; chip.classList.add('visible');
+    animarAR();
+  }
+  function ocultarAR(id) { AR[id].vis = false; const g = document.getElementById(id), c = chipDe(id); if (g) g.classList.remove('visible'); if (c) c.classList.remove('visible'); }
+  let animando = false;
+  function animarAR() {
+    if (animando) return; animando = true;
+    const paso = () => {
+      let sigue = false;
+      for (const id of ['arRot', 'arBal']) {
+        const st = AR[id]; if (!st.vis || !st.cur || !document.getElementById(id)) continue;
+        st.cur = st.cur.map((p, k) => { const t = st.tgt[k], nx = p[0] + (t[0] - p[0]) * 0.35, ny = p[1] + (t[1] - p[1]) * 0.35; if (Math.abs(t[0] - nx) + Math.abs(t[1] - ny) > 0.5) sigue = true; return [nx, ny]; });
+        dibujarEsquinas(id, st.cur);
+        ubicarChip(id === 'arRot' ? 'etqRot' : 'etqBal', st.cur);
+      }
+      if (sigue) requestAnimationFrame(paso); else animando = false;
+    };
+    requestAnimationFrame(paso);
+  }
+  function dibujarEsquinas(id, q) {
+    let d = '';
+    for (let k = 0; k < 4; k++) {
+      const p = q[k], a = q[(k + 3) % 4], b = q[(k + 1) % 4];
+      const la = Math.hypot(a[0] - p[0], a[1] - p[1]) || 1, lb = Math.hypot(b[0] - p[0], b[1] - p[1]) || 1;
+      const L = Math.min(40, Math.max(14, Math.min(la, lb) * 0.22));
+      d += `M${p[0] + (a[0] - p[0]) / la * L},${p[1] + (a[1] - p[1]) / la * L}L${p[0]},${p[1]}L${p[0] + (b[0] - p[0]) / lb * L},${p[1] + (b[1] - p[1]) / lb * L}`;
+    }
+    document.querySelector('#' + id + ' path').setAttribute('d', d);
+  }
+  function ubicarChip(idChip, q) {
+    const c = document.getElementById(idChip); if (!c) return;
+    const xs = q.map(p => p[0]), ys = q.map(p => p[1]), L = Math.min(...xs), R = Math.max(...xs), T = Math.min(...ys), B = Math.max(...ys);
+    const W = c.offsetWidth, H = c.offsetHeight, vw = innerWidth, vh = innerHeight, m = 10, arribaLim = 150;
+    let y = T - H / 2 - m; if (y - H / 2 < arribaLim) y = B + H / 2 + m;
+    let x = (L + R) / 2;
+    x = Math.max(W / 2 + 8, Math.min(vw - W / 2 - 8, x)); y = Math.max(H / 2 + 8, Math.min(vh - H / 2 - 8, y));
+    c.style.left = x + 'px'; c.style.top = y + 'px';
+  }
+  return { cuadRotulo, cajaACuad, ponerAR, ocultarAR, PUNTOS_CARGA, visible:() => AR.arRot.vis || AR.arBal.vis, cuad:id => AR[id].vis ? AR[id].cur : null };
+})();
+function ekArOcultar(){ PZAR.ocultarAR('arRot'); PZAR.ocultarAR('arBal'); const fr = $id('cmFr'); if (fr) fr.classList.remove('oculto'); }
+const ekPzPuntos = n => '<span class="puntos">' + [0, 1, 2].map(i => `<i class="${i < n ? 'on' : ''}"></i>`).join('') + '</span>';
+
+// cada cuadro: quieto/nítido, balanza (7 segmentos) y la captura automática del APK
+function ekCamVivo(C){
+  if (EKCAM.s !== C) return;
+  if (C.ocupado || C.paso === 'fin' || document.querySelector('.sheet,.dlg-scrim')) { if (C.paso === 'fin') ekArOcultar(); ekCamAnillo(0); C.autoDesde = 0; return; }
+  const v = $id('cmV'); if (!v || !v.videoWidth) return;
+  ekCamQuieto(C, v);
+  const ahora = Date.now(), o = { w:v.videoWidth, h:v.videoHeight };
+  if (C.paso === 'rot') { PZAR.ocultarAR('arBal'); ekCamVivoRot(C); }
+  else if (window.PFBalanza && C.est) {
+    PZAR.ocultarAR('arRot');
+    const k = Math.min(1, 960 / Math.max(v.videoWidth, v.videoHeight));
+    const c = C._vc || (C._vc = document.createElement('canvas')); c.width = Math.round(v.videoWidth * k); c.height = Math.round(v.videoHeight * k);
+    const x = c.getContext('2d', { willReadFrequently:true }); x.drawImage(v, 0, 0, c.width, c.height);
+    let b = null; try { b = PFBalanza.leerBalanza(x.getImageData(0, 0, c.width, c.height)); } catch (e) {}
+    const r = C.est.agregar(b && b.ok ? b : null);
+    if (b && b.caja) {
+      const q = b.caja, cuad = PZAR.cajaACuad({ x:q.x / k, y:q.y / k, w:q.w / k, h:q.h / k }), dots = ekPzPuntos(r.cuenta || 0);
+      // Balanza: los 3 puntitos se encienden con cada lectura igual; al encenderse todos aparece el peso
+      PZAR.ponerAR('arBal', o, cuad, r.estable ? `<span class="peso num">${esc(b.texto)}</span><small>kg</small>${dots}` : (r.cuenta ? dots : PZAR.PUNTOS_CARGA), r.estable, 10);
+      if (r.estable) { if (C.vivoPeso !== r.peso) { try { navigator.vibrate && navigator.vibrate(15); } catch (e) {} } C.vivoPeso = r.peso; C.vivoPesoT = ahora; C.balT = ahora; }
+      if (b.texto || b.ok) C.balVistoT = ahora;
+    } else if (ahora - (C.balT || 0) > 700) { PZAR.ocultarAR('arBal'); }
+  }
+  const fr = $id('cmFr'); if (fr) fr.classList.toggle('oculto', PZAR.visible());
+  ekCamAutoCaptura(C, ahora);
+}
+function ekCamAnillo(v){ const sh = $id('cmSh'); if (!sh) return; sh.style.setProperty('--prog', v); sh.classList.toggle('auto', !!(EKCAM.s && EKCAM.s.auto)); }
+/* CAPTURA AUTOMÁTICA (APK): nítida y quieta + rótulo leído (400 ms) o visto (700 ms); balanza estable (400 ms) o vista (1,1 s) */
+function ekCamAutoCaptura(C, ahora){
+  if (!C.auto || C.ocupado || ahora < (C.bloqueo || 0)) { C.autoDesde = 0; return ekCamAnillo(0); }
+  const nitida = C.quieto && C.nitida;
+  let espera = 0;
+  if (C.paso === 'rot') {
+    const leido = C.rotListo && ahora - C.rotT < 900, visto = C.vivoRot && ahora - C.vivoRot.t < 1500;
+    if (nitida && (leido || visto)) espera = leido ? 400 : 700;
+  } else if (C.paso === 'bal') {
+    if (C.vivoPeso != null && ahora - (C.balT || 0) < 900) espera = 400;
+    else if (nitida && ahora - (C.balVistoT || 0) < 500) espera = 1100;
+  }
+  if (!espera) { C.autoDesde = 0; return ekCamAnillo(0); }
+  if (!C.autoDesde) C.autoDesde = ahora;
+  const prog = Math.min(1, (ahora - C.autoDesde) / espera);
+  ekCamAnillo(prog);
+  if (prog >= 1) { C.autoDesde = 0; C.bloqueo = ahora + 1500; ekCamAnillo(0); ekCamDisparar(); }
+}
+/* Rótulo en vivo: igual que el APK (listo = validado y completo, o 2 lecturas iguales) */
+async function ekCamVivoRot(C){
+  if (C.vrBusy || (C.dest && C.dest.tipo !== 'rot') || !window.PFRotulo || EKOCR.ocupado()) return;
+  const v = $id('cmV'); if (!v || !v.videoWidth) return;
+  const R = (C.zona && Date.now() - C.zona.t < 2500) ? C.zona.R : ekCamRegion(v); if (!R) return;
+  C.vrBusy = true;
+  try {
+    const rc = ekRecorte(v, R, 820);
+    const m = await EKOCR.leer(rc.img, { rapido:true, lado:820 });
+    if (m.error) ekCamAviso('Lector de texto: ' + m.error); else { const av = $id('cmAviso'); if (av) av.remove(); }
+    if (EKCAM.s !== C || C.paso !== 'rot' || C.ocupado) return;
+    const ahora = Date.now(), o = { w:v.videoWidth, h:v.videoHeight };
+    const items = (m.lineas || []).map(l => ({ text:l.text, x:R.x + l.x / rc.k, y:R.y + l.y / rc.k, w:l.w / rc.k, h:l.h / rc.k }));
+    if (!items.length) { C.zona = null; if (ahora - (C.rotT || 0) > 700) PZAR.ocultarAR('arRot'); return; }
+    const d = PFRotulo.leerRotulo(items); let vv = { ok:false };
+    try { vv = PFRotulo.validar(d, EK.state.master || []); } catch (e) {}
+    const caja = (d.correlativo || d.lote) ? PZAR.cuadRotulo(items) : null;
+    if (vv.ok && (vv.completo || vv.clave === C.rotClave)) { C.rotListo = { d, v:vv }; C.rotT = ahora; }
+    else if (!vv.ok) { if (ahora - (C.rotT || 0) > 900) C.rotListo = null; }
+    C.rotClave = vv.ok ? vv.clave : '';
+    const U = C.ultRot, yaTomado = !!(U && d.correlativo && d.correlativo === U.corr && (d.n == null || U.n == null || d.n === U.n));
+    const h = $id('cmH');
+    if (yaTomado) { C.rotListo = null; C.vivoRot = null; C.hintFijo = true; if (h) h.textContent = 'Ese pallet ya está pesado · apunta al siguiente rótulo'; }
+    else if (C.hintFijo) { C.hintFijo = false; ekCamPintar(); }
+    if (caja && !yaTomado) {
+      const L = C.rotListo, r = L ? L.d : d;
+      const mod = r.jabasTachadas || (r.sueltos || []).some(x => +x >= 10 && +x !== r.jabas);
+      const txt = L ? `<em>${esc(r.correlativo || '')}</em>${esc([r.lote, r.variedad].filter(Boolean).join(' '))} · ${mod ? '<em>✎ jabas</em>' : esc(r.jabas != null ? r.jabas + ' jb' : '?')} · ${esc(r.n != null ? r.n + '/' + (r.total || '?') : '')}`
+        : PZAR.PUNTOS_CARGA;   // mientras lee: 3 puntitos que se encienden (sin textos de error)
+      PZAR.ponerAR('arRot', o, caja, txt, !!L, 4);
+      if (d.correlativo) C.vivoRot = { d:L ? L.d : d, t:ahora };
+      // la próxima lectura, solo donde está el rótulo (más rápido)
+      const xs = caja.map(p => p[0]), ys = caja.map(p => p[1]), x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.max(...xs) - x0, hh = Math.max(...ys) - y0;
+      const zx = Math.max(0, x0 - w * .12), zy = Math.max(0, y0 - hh * .12);
+      C.zona = { t:ahora, R:{ x:zx, y:zy, w:Math.min(v.videoWidth - zx, w * 1.24), h:Math.min(v.videoHeight - zy, hh * 1.24) } };
+    } else if (yaTomado || ahora - (C.rotT || 0) > 700) PZAR.ocultarAR('arRot');
+  } catch (e) { console.error(e); }
+  finally { C.vrBusy = false; }
 }
 
 /* ============================================================
