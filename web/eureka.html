@@ -1125,6 +1125,7 @@ button.wft{background:var(--s2);border:1px solid var(--line2)}
 .rp-f.sug{border-color:var(--yellow);box-shadow:0 0 0 1px var(--yellow),0 10px 24px -14px var(--yellow)}
 .rp-f em{position:absolute;top:6px;right:8px;font-style:normal;font-size:9px;font-weight:800;color:var(--yellow);text-transform:uppercase}
 .rp-nuevo{width:100%}
+.cm-aviso{position:absolute;z-index:4;left:14px;right:14px;top:calc(120px + var(--sat));padding:10px 14px;border-radius:14px;background:rgba(127,29,29,.9);color:#fff;font-size:12.5px;font-weight:600;text-align:center}
 #ekcam{z-index:35;background:#000;padding:0;color:#fff}
 #ekcam [hidden]{display:none!important}
 #ekcam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
@@ -6721,23 +6722,69 @@ function ekCargarJS(src){
   });
 }
 async function ekPzLibs(){ for (const f of ['reglas', 'rotulo', 'balanza', 'collage']) await ekCargarJS(`pesaje/core/${f}.js`); }
-/* Lector de texto (Tesseract, sin internet) en segundo plano */
+/* Lector de texto (Tesseract, sin internet).
+   Sus archivos (motor, núcleo y el idioma) se cargan desde ESTA página y se le pasan ya en memoria:
+   así funciona igual en el WebView del teléfono (no depende de que el proceso del lector pueda leer el APK). */
 const EKOCR = (() => {
-  let w = null, listo = null, n = 0; const pend = new Map(); const activos = new Set();
+  let W = null, listo = null, error = '', pend = 0, ms0 = 0; const activos = new Set();
+  const RE_CORR = /[A-Z0-9]{2}[0-9OIl]{2}[A-Z0-9]{2}[0-9OISB]{4}/;
+  const tieneCorr = ls => ls.some(l => RE_CORR.test(String(l.text).toUpperCase().replace(/[^A-Z0-9]/g, '')));
+  async function blobDe(url, tipo){ const r = await fetch(url); if (!r.ok) throw new Error('no se pudo leer ' + url + ' (' + r.status + ')'); return URL.createObjectURL(new Blob([await r.arrayBuffer()], { type:tipo })); }
   function arrancar(){
-    if (w) return listo;
-    try { w = new Worker('pesaje/ocr/ocr_worker.js'); } catch (e) { listo = Promise.resolve(false); return listo; }
-    listo = new Promise(res => {
-      w.onmessage = e => { const m = e.data || {}; if (m.id == null) { res(!!m.listo); return; } const p = pend.get(m.id); if (p) { pend.delete(m.id); p(m); } };
-      w.onerror = () => res(false);
-    });
+    if (listo) return listo;
+    listo = (async () => {
+      const t0 = Date.now();
+      try {
+        await ekCargarJS('tess/tesseract.min.js');
+        const lang = await blobDe('tess/eng.traineddata.gz', 'application/octet-stream');
+        const wt = await fetch('tess/worker.min.js').then(r => { if (!r.ok) throw new Error('motor ' + r.status); return r.text(); });
+        // el idioma se entrega desde la memoria de la página
+        const wk = URL.createObjectURL(new Blob([`(function(){var f=self.fetch;self.fetch=function(u,o){return String(u).indexOf('eng.traineddata')>=0?f(${JSON.stringify(lang)}):f(u,o);};})();\n` + wt], { type:'application/javascript' }));
+        let core = null;
+        for (const f of ['tesseract-core-simd-lstm.wasm.js', 'tesseract-core-lstm.wasm.js']) {
+          try {
+            const cp = await blobDe('tess/' + f, 'application/javascript');
+            W = await Tesseract.createWorker('eng', 1, { workerPath:wk, corePath:cp + '#core.js', langPath:location.origin + '/tess', workerBlobURL:false, cacheMethod:'none', gzip:true });
+            core = f; break;
+          } catch (e) { error = String((e && e.message) || e); W = null; }
+        }
+        if (!W) throw new Error(error || 'no arrancó');
+        await W.setParameters({ tessedit_pageseg_mode:'11', preserve_interword_spaces:'1' });
+        ms0 = Date.now() - t0; error = ''; return true;
+      } catch (e) { error = String((e && e.message) || e); console.error('Lector de texto:', e); return false; }
+    })();
     return listo;
   }
-  return {
-    arrancar, activos,
-    ocupado(){ return pend.size > 0; },
-    leer(img, o){ o = o || {}; arrancar(); const id = ++n; return new Promise(res => { if (!w) return res({ lineas:[] }); pend.set(id, res); w.postMessage({ id, img, lado:o.lado || 1600, rapido:!!o.rapido }); }); },
-  };
+  async function leerCanvas(src, g, k){
+    let c = src;
+    if (g) { c = document.createElement('canvas'); c.width = g === 180 ? src.width : src.height; c.height = g === 180 ? src.height : src.width; const x = c.getContext('2d'); x.translate(c.width / 2, c.height / 2); x.rotate(g * Math.PI / 180); x.drawImage(src, -src.width / 2, -src.height / 2); }
+    const r = await W.recognize(c, {}, { blocks:true, text:false });
+    const out = [];
+    ((r.data && r.data.blocks) || []).forEach(b => (b.paragraphs || []).forEach(p => (p.lines || []).forEach(l => {
+      const t = String(l.text || '').replace(/\s+/g, ' ').trim(); if (!t || (l.confidence != null && l.confidence < 20)) return;
+      const bb = l.bbox, x = bb.x0 / k, y = bb.y0 / k;
+      out.push({ text:t, x, y, w:(bb.x1 - bb.x0) / k, h:(bb.y1 - bb.y0) / k, giro:g });
+    })));
+    return out;
+  }
+  async function leer(img, o){
+    o = o || {}; pend++;
+    const t0 = Date.now();
+    try {
+      if (!(await arrancar())) return { lineas:[], error };
+      const k = Math.min(1, (o.lado || 1600) / Math.max(img.width, img.height));
+      const oc = document.createElement('canvas'); oc.width = img.width; oc.height = img.height; oc.getContext('2d').putImageData(img, 0, 0);
+      let src = oc;
+      if (k < 1) { src = document.createElement('canvas'); src.width = Math.max(1, Math.round(img.width * k)); src.height = Math.max(1, Math.round(img.height * k)); src.getContext('2d').drawImage(oc, 0, 0, src.width, src.height); }
+      let mejor = await leerCanvas(src, 0, k);
+      if (!o.rapido && !tieneCorr(mejor)) {
+        for (const g of [90, 270, 180]) { const r2 = await leerCanvas(src, g, k); if (tieneCorr(r2)) { mejor = r2; break; } if (r2.length > mejor.length * 1.5) mejor = r2; }
+      }
+      return { lineas:mejor, ms:Date.now() - t0 };
+    } catch (e) { return { lineas:[], error:String((e && e.message) || e) }; }
+    finally { pend--; }
+  }
+  return { arrancar, activos, leer, ocupado:() => pend > 0, estado:() => ({ listo:!!W, error, ms:ms0 }) };
 })();
 async function ekPzBlobImg(key, L){
   const b = await EKDB.get('files', key); if (!b) return null;
@@ -7436,9 +7483,14 @@ async function ekCam(ids, dest){
   const s2 = $id('cmS2'); if (s2) s2.onclick = () => { const C2 = EKCAM.s; if (C2 && C2.paso === 'fin' && C2.cur) ekCamPaso('bal'); };
   ekCamPaso(C.paso);
   try { await ekPzLibs(); C.est = PFBalanza.crearEstabilizador(3); } catch (e) { ekCamError('No se pudieron cargar los lectores.'); }
-  EKOCR.arrancar();
   ekCamIniciar(C);
+  const hl = $id('cmH'); C.hintFijo = true; if (hl) hl.textContent = 'Preparando el lector…';
+  const ok = await EKOCR.arrancar();
+  if (EKCAM.s !== C) return;
+  C.hintFijo = false; ekCamPintar();
+  if (!ok) ekCamAviso('El lector de texto no arrancó: ' + EKOCR.estado().error);
 }
+function ekCamAviso(t){ const e = $id('cmAviso') || (() => { const d = document.createElement('div'); d.id = 'cmAviso'; d.className = 'cm-aviso'; const c = $id('ekcam'); if (c) c.appendChild(d); return d; })(); e.textContent = t; }
 function ekCamPaso(paso){
   const C = EKCAM.s; if (!C) return;
   C.paso = paso; if (C.est) C.est.reiniciar();
@@ -7532,6 +7584,7 @@ async function ekCamVivoRot(C){
   try {
     const rc = ekRecorte(v, R, 820);
     const m = await EKOCR.leer(rc.img, { rapido:true, lado:820 });
+    if (m.error) ekCamAviso('Lector de texto: ' + m.error); else { const av = $id('cmAviso'); if (av) av.remove(); }
     if (EKCAM.s !== C || C.paso !== 'rot' || C.ocupado) return;
     const ls = m.lineas || [], d = PFRotulo.leerRotulo(ls);
     if (!d.correlativo) { C.zona = null; if (!C.vr || Date.now() - C.vr.t > 2000) { C.vr = null; ekArOcultar(); if (C.hintFijo) { C.hintFijo = false; ekCamPintar(); } } return; }
