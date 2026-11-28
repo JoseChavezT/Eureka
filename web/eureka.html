@@ -6862,6 +6862,14 @@ function ekPzFocoBal(b, img){
   const x = cl((k.x - k.w * .6) / img.width), y = cl((k.y - k.h * 1.2) / img.height);
   return { x, y, w:Math.min(1 - x, k.w * 2.2 / img.width), h:Math.min(1 - y, k.h * 3.4 / img.height) };
 }
+// Mensaje del WhatsApp (solo en la 1.ª imagen): "DB/ 1° VIAJE - 28/11"
+function ekPzTextoWa(r, g){
+  const f = String(g.fecha || '').trim(); let dm = '';
+  let m = f.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/); if (m) dm = `${m[3].padStart(2, '0')}/${m[2].padStart(2, '0')}`;
+  else if ((m = f.match(/^(\d{1,2})[\/.-](\d{1,2})/))) dm = `${m[1].padStart(2, '0')}/${m[2].padStart(2, '0')}`;
+  else { const d = new Date(r.created || Date.now()); dm = `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`; }
+  return `${r.codigo}/ ${g.numeroViaje ? g.numeroViaje + '° VIAJE' : 'VIAJE'} - ${dm}`;
+}
 const EK_PZ_PROV = { FF:'ff', DB:'db', POB:'pob', SRX:'srx', VA:'va', AF:'af' };
 // pallets con fotos, en el orden de la hoja, con sus datos completos (lo leído + lo de la hoja)
 function ekPzParaEnviar(recs){
@@ -6875,7 +6883,7 @@ function ekPzParaEnviar(recs){
       filas.forEach((f, k) => {
         if (!f.pz) return;
         const p = f.pz, d = p.d || {};
-        out.push({ p, prov:EK_PZ_PROV[r.codigo] || '', peso:f.pesoBruto !== '' && f.pesoBruto != null ? +f.pesoBruto : p.peso, tara:f.pesoPalet !== '' && f.pesoPalet != null ? +f.pesoPalet : '', t:p.t,
+        out.push({ p, texto:ekPzTextoWa(r, g), prov:EK_PZ_PROV[r.codigo] || '', peso:f.pesoBruto !== '' && f.pesoBruto != null ? +f.pesoBruto : p.peso, tara:f.pesoPalet !== '' && f.pesoPalet != null ? +f.pesoPalet : '', t:p.t,
           rot:{ viaje:g.numeroViaje || '', correlativo:d.correlativo || corr, n:d.n || k + 1, total:d.total || filas.length, lote:lt.lote || d.lote || '', variedad:lt.variedad || d.variedad || '', jabas:+f.jabas || d.jabas || '', guia:g.numero_guia || '' } });
       });
     });
@@ -6908,9 +6916,9 @@ async function ekPzEnviarSheet(recs){
   ekUsarTurno(recs[0].turno);
   const lista = ekPzParaEnviar(recs);
   if (!lista.length) { ekAlert('Todavía no hay pallets con fotos en esta hoja.'); return; }
-  const grupos = PFCollage.gruposParaEnviar(lista);
+  const grupos = []; lista.forEach(x => { let g = grupos.find(y => y.texto === x.texto); if (!g) grupos.push(g = { texto:x.texto, pallets:[] }); g.pallets.push(x); });
   let wa = ekPref('pzWhats', true);
-  const d = ekSheet(`<div class="sh"><div><h3>Fotos al WhatsApp</h3><p>Una imagen por pallet: rótulo y balanza juntos, con sus datos</p></div><button class="ibtn" id="pwX" aria-label="Cerrar">${ico('x')}</button></div>
+  const d = ekSheet(`<div class="sh"><div><h3>Fotos al WhatsApp</h3><p>Una imagen por pallet · el mensaje va en la primera</p></div><button class="ibtn" id="pwX" aria-label="Cerrar">${ico('x')}</button></div>
     <div class="pw-prev" id="pwPrev"><span class="ps-spin"></span></div>
     <label class="tm-sw pw-sw"><span>Abrir WhatsApp directo</span><input type="checkbox" id="pwWa" ${wa ? 'checked' : ''}></label>
     <div class="pw-gs">${grupos.map((g, i) => `<button class="k-btn ${i === 0 ? 'pri' : ''}" data-g="${i}">${ico('share', 'ico-sm')}<span>${esc(g.texto)}</span><b>${g.pallets.length}</b></button>`).join('')}</div>

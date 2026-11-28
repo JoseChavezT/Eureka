@@ -506,7 +506,18 @@ public class MainActivity extends Activity {
                         if (whatsapp) {
                             String[] pk = {"com.whatsapp", "com.whatsapp.w4b"};
                             for (String p : pk) {
-                                try { Intent w = new Intent(i); w.setPackage(p); startActivity(w); return; }
+                                try {
+                                    Intent w = new Intent(i); w.setPackage(p);
+                                    // WhatsApp: un pie de foto por imagen -> el texto solo en la primera
+                                    if (uris.size() > 1 && text != null && !text.isEmpty()) {
+                                        ArrayList<CharSequence> caps = new ArrayList<CharSequence>();
+                                        caps.add(text);
+                                        for (int k = 1; k < uris.size(); k++) caps.add("");
+                                        w.removeExtra(Intent.EXTRA_TEXT);
+                                        w.putCharSequenceArrayListExtra(Intent.EXTRA_TEXT, caps);
+                                    }
+                                    startActivity(w); return;
+                                }
                                 catch (ActivityNotFoundException e) { }
                             }
                         }
