@@ -4772,7 +4772,9 @@ function ekRenderPeso(){
   el.querySelectorAll('.wcard input').forEach(inp => inp.addEventListener('change', () => {
     if (!inp.isConnected || EK.ui._busyR) return;
     const c = inp.closest('.wcard'), g = r.guias[+c.dataset.g], rows = getHojaRows(g), x = rows[+c.dataset.row];
-    x[inp.dataset.f] = inp.value.trim(); g.hojaPesoOverride = rows; ekSave();
+    x[inp.dataset.f] = inp.value.trim();
+    if (inp.dataset.f === 'jabas' && x.pzDe) { const bs = rows.find(f => f.pzSplit === x.pzDe); if (bs && bs.jabOrig) { const ot = rows.filter(f => f.pzDe === x.pzDe).reduce((a, f) => a + (parseInt(f.jabas, 10) || 0), 0); if (bs.jabOrig - ot > 0) bs.jabas = String(bs.jabOrig - ot); } }
+    g.hojaPesoOverride = rows; ekSave();
     const y = $id('psBody').scrollTop; ekRenderPeso(); $id('psBody').scrollTop = y;
     const sig = $id('peso').querySelector(`.wcard[data-g="${c.dataset.g}"][data-row="${c.dataset.row}"] input[data-f="${inp.dataset.f === 'pesoBruto' ? 'pesoPalet' : 'jabas'}"]`); if (sig && inp.dataset.f === 'pesoBruto') sig.focus();
   }));
@@ -6502,7 +6504,9 @@ function ekRenderPeso(){
   el.querySelectorAll('.wcard input').forEach(inp => inp.addEventListener('change', () => {
     if (!inp.isConnected || EK.ui._busyR) return;
     const c = inp.closest('.wcard'), g = r.guias[+c.dataset.g], rows = getHojaRows(g), x = rows[+c.dataset.row];
-    x[inp.dataset.f] = inp.value.trim(); g.hojaPesoOverride = rows; ekSave();
+    x[inp.dataset.f] = inp.value.trim();
+    if (inp.dataset.f === 'jabas' && x.pzDe) { const bs = rows.find(f => f.pzSplit === x.pzDe); if (bs && bs.jabOrig) { const ot = rows.filter(f => f.pzDe === x.pzDe).reduce((a, f) => a + (parseInt(f.jabas, 10) || 0), 0); if (bs.jabOrig - ot > 0) bs.jabas = String(bs.jabOrig - ot); } }
+    g.hojaPesoOverride = rows; ekSave();
     const y = $id('psBody').scrollTop; ekRenderPeso(); $id('psBody').scrollTop = y;
     const sig = $id('peso').querySelector(`.wcard[data-g="${c.dataset.g}"][data-row="${c.dataset.row}"] input[data-f="${inp.dataset.f === 'pesoBruto' ? 'pesoPalet' : 'jabas'}"]`); if (sig && inp.dataset.f === 'pesoBruto') sig.focus({ preventScroll:true });
   }));
@@ -6715,16 +6719,29 @@ function ekPzUbicar(p){
   if (!dst) { p.sin = 1; const r0 = recs[0]; (r0.pzSin || (r0.pzSin = [])).push(p); ekSave(); ekPzAviso(p); return false; }
   const filas = dst.gr.filas.filter(f => !(f.groupEnd && pfFilaVacia(f) && dst.gr.filas.length > 1));
   const libre = f => !f.pz && !parseFloat(f.pesoBruto);
-  let fila = (d.n >= 1 && filas[d.n - 1] && !filas[d.n - 1].pz) ? filas[d.n - 1] : null;
-  if (!fila) fila = filas.find(f => libre(f) && d.jabas != null && +f.jabas === +d.jabas) || filas.find(libre);
+  // fila del pallet según su rótulo (1/3 → 1.ª). Si esa fila ya tiene su pallet, es un pallet PARTIDO
+  // (ej. 167 llegó como 100 + 67): va en una fila nueva justo debajo y las jabas se reparten.
+  const base = d.n >= 1 ? filas[d.n - 1] : null;
+  let fila = base && !base.pz ? base : null, partido = !!(base && base.pz);
+  if (!fila && !partido) fila = filas.find(f => libre(f) && d.jabas != null && +f.jabas === +d.jabas) || filas.find(libre);
   if (!fila) {
-    const ult = filas[filas.length - 1] || dst.gr.filas[dst.gr.filas.length - 1], k = dst.rows.indexOf(ult);
+    let ult = filas[filas.length - 1] || dst.gr.filas[dst.gr.filas.length - 1];
+    if (partido) { ult = base; let k2 = dst.rows.indexOf(base) + 1; while (dst.rows[k2] && base.pzSplit && dst.rows[k2].pzDe === base.pzSplit) ult = dst.rows[k2++]; }
     fila = { lote:'', campo:'', codigo:'', clp:'', pesoBruto:'', pesoPalet:'', jabas:'', obs:'' };
-    dst.rows.splice(k + 1, 0, fila);
+    dst.rows.splice(dst.rows.indexOf(ult) + 1, 0, fila);
+  }
+  if (partido) {
+    if (!base.pzSplit) base.pzSplit = uid();
+    fila.pzDe = base.pzSplit;
+    if (base.jabOrig == null) base.jabOrig = parseInt(base.jabas, 10) || 0;
+    const orig = base.jabOrig, jr = parseInt(d.jabas, 10) || 0;
+    fila.jabas = jr && jr < orig ? String(jr) : '';
+    const otras = dst.rows.filter(f => f.pzDe === base.pzSplit).reduce((a, f) => a + (parseInt(f.jabas, 10) || 0), 0);
+    if (fila.jabas && orig - otras > 0) base.jabas = String(orig - otras);
   }
   if (p.peso != null) fila.pesoBruto = String(p.peso);
   if (p.tara !== '' && p.tara != null && !parseFloat(fila.pesoPalet)) fila.pesoPalet = String(p.tara);
-  if (d.jabas && !(parseInt(fila.jabas, 10) > 0)) fila.jabas = String(d.jabas);
+  if (d.jabas && !(parseInt(fila.jabas, 10) > 0) && !partido) fila.jabas = String(d.jabas);
   const lt = dst.g.lotes[dst.gr.li] || {};
   p.d = Object.assign({}, d, { lote:d.lote || lt.lote || dst.gr.filas[0].campo || '', variedad:d.variedad || lt.variedad || '', n:d.n || (filas.indexOf(fila) + 1) || null });
   fila.pz = p;
@@ -6782,7 +6799,8 @@ function ekRenderPeso(){
           if (nn && j && ((nn / j) < R.kgJabaMin || (nn / j) > R.kgJabaMax)) w.push(`${(nn / j).toFixed(2)} kg por jaba: revisa jabas o pesos.`);
           if (j > ekCapLote(g, lote)) w.push(`Más jabas (${j}) que la capacidad del pallet (${ekCapLote(g, lote)}).`);
           const pz = x.pz;
-          if (pz && pz.d && pz.d.jabas && j && +pz.d.jabas !== j) w.push(`El rótulo dice ${pz.d.jabas} jabas.`);
+          if (pz && pz.d && pz.d.jabas && j && +pz.d.jabas !== j && !x.pzDe && x.jabOrig == null) w.push(`El rótulo dice ${pz.d.jabas} jabas.`);
+          if (x.pzDe && !j) w.push('Pallet partido: escribe sus jabas.');
           const ft = pz ? `<button class="wft" data-pz="${esc(pz.id)}" aria-label="Fotos del pallet">${pz.mini ? `<img src="${pz.mini}" alt="">` : ico('camera', 'ico-sm')}<i class="${pz.peso == null ? 'bad' : ''}"></i></button>` : '<span class="wft"></span>';
           return `<div class="wcard ${w.length ? 'warn' : b ? 'done' : ''} ${pz && pz.id === flash ? 'pzflash' : ''}" data-g="${key}" data-row="${o.k}">
             <div class="flds wf${jr}">${ft}<input data-f="pesoBruto" inputmode="decimal" type="number" step="0.1" value="${esc(x.pesoBruto || '')}" placeholder="0" aria-label="Peso bruto">
@@ -6813,7 +6831,9 @@ function ekRenderPeso(){
   el.querySelectorAll('.wcard input').forEach(inp => inp.addEventListener('change', () => {
     if (!inp.isConnected || EK.ui._busyR) return;
     const c = inp.closest('.wcard'), g = gDe(c), rows = getHojaRows(g), x = rows[+c.dataset.row];
-    x[inp.dataset.f] = inp.value.trim(); g.hojaPesoOverride = rows; ekSave();
+    x[inp.dataset.f] = inp.value.trim();
+    if (inp.dataset.f === 'jabas' && x.pzDe) { const bs = rows.find(f => f.pzSplit === x.pzDe); if (bs && bs.jabOrig) { const ot = rows.filter(f => f.pzDe === x.pzDe).reduce((a, f) => a + (parseInt(f.jabas, 10) || 0), 0); if (bs.jabOrig - ot > 0) bs.jabas = String(bs.jabOrig - ot); } }
+    g.hojaPesoOverride = rows; ekSave();
     const y = $id('psBody').scrollTop; ekRenderPeso(); $id('psBody').scrollTop = y;
     const sig = $id('peso').querySelector(`.wcard[data-g="${c.dataset.g}"][data-row="${c.dataset.row}"] input[data-f="${inp.dataset.f === 'pesoBruto' ? 'pesoPalet' : 'jabas'}"]`); if (sig && inp.dataset.f === 'pesoBruto') sig.focus({ preventScroll:true });
   }));
