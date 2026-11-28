@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>PalletFlow Pesaje</title>
+<link rel="stylesheet" href="app/estilos.css">
+</head>
+<body>
+<!-- Cámara del navegador (solo en la versión web; en la APK la cámara es nativa, detrás de esta página) -->
+<video id="videoWeb" playsinline muted style="position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1"></video>
+
+<main id="camara" aria-label="Cámara">
+  <div id="capaToque" style="position:absolute;inset:0"></div>
+  <div id="capaAR" aria-live="polite">
+    <svg id="arSvg" width="100%" height="100%" aria-hidden="true">
+      <g id="arRot" class="ar"><path d=""/></g>
+      <g id="arBal" class="ar"><path d=""/></g>
+    </svg>
+    <div class="etq" id="etqRot"></div>
+    <div class="etq" id="etqBal"></div>
+  </div>
+  </div>
+
+  <div class="franja arriba">
+    <div class="fila">
+      <button class="icono" id="btnLista" aria-label="Lista de pallets" style="position:relative">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>
+        <span id="cuentaLista" class="num" style="position:absolute;right:-4px;top:-4px;min-width:20px;height:20px;border-radius:10px;background:var(--sup3);font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;padding:0 5px">0</span>
+      </button>
+      <div class="crece titulo-pallet"><small id="subPallet">Unidad en curso</small><b id="numPallet">Pallet 1</b></div>
+      <button class="icono" id="btnUnidad" aria-label="Nueva unidad (camión)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+      <button class="icono" id="btnAjustes" aria-label="Ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
+      <button class="pildora" id="btnFin">FIN</button>
+    </div>
+    <div class="pasos">
+      <div id="paso0"><i></i><span>RÓTULO</span></div>
+      <div id="paso1"><i></i><span>BALANZA</span></div>
+      <div id="paso2"><i></i><span>PARIHUELA</span></div>
+    </div>
+  </div>
+
+  <button class="icono" id="chipLuz" style="position:absolute;top:calc(var(--sup) + 124px);background:rgba(0,0,0,.8)" aria-label="Linterna"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg></button>
+  <pre id="diag" class="oculto" style="position:absolute;left:10px;right:10px;top:calc(var(--sup) + 176px);max-height:38vh;overflow:hidden;margin:0;padding:8px 10px;background:rgba(0,0,0,.5);color:#9f9;font:10px/1.3 monospace;border-radius:10px;white-space:pre-wrap;pointer-events:none"></pre>
+
+  <div class="franja abajo">
+    <div class="tira" id="tira"></div>
+    <!-- zoom al alcance del pulgar (como la Cámara de Samsung) -->
+    <div class="zooms" id="zooms" role="group" aria-label="Zoom"></div>
+    <div class="controles">
+      <button class="mini" id="miniCam" aria-label="Fotos del pallet en curso"></button>
+      <button id="disparo" aria-label="Tomar foto"><span></span></button>
+      <button id="listo" aria-label="Listo, pasar a la parihuela"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
+    </div>
+    <!-- debajo del disparador, como la fila de modos de Samsung -->
+    <div id="ayuda">Apunta al rótulo</div>
+  </div>
+</main>
+
+<div id="flash"></div>
+<div class="velo" id="veloH"></div>
+<div class="velo" id="veloD" style="z-index:40"></div>
+<div class="dialogo" id="dialogo" role="dialog" aria-modal="true"></div>
+<div id="visorFoto"></div>
+<div id="toast" role="status"></div>
+<input type="file" id="entradaArchivo" accept=".json,.xlsx,.xls,application/json" class="oculto">
+<input type="file" id="entradaFotos" accept="image/*" multiple class="oculto">
+
+<script src="vendor/jspdf.umd.min.js"></script>
+<script src="vendor/xlsx.mini.min.js"></script>
+<script src="core/reglas.js"></script>
+<script src="core/master_default.js"></script>
+<script src="core/rotulo.js"></script>
+<script src="core/sesion.js"></script>
+<script src="core/hoja_guias.js"></script>
+<script src="core/collage.js"></script>
+<script src="core/balanza.js"></script>
+<script src="hoja/palletflow_hoja.js"></script>
+<script src="app/plataforma.js"></script>
+<script src="app/app.js"></script>
+</body>
+</html>

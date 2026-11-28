@@ -999,6 +999,12 @@ img.ek-logo{height:calc(var(--cap,13px) * var(--lgs,1) * var(--lgp,1) / var(--lf
 .ap-logos span{max-width:100%;overflow:hidden}
 .ap-logos .ek-logo-t{white-space:nowrap}
 
+
+/* ---------- Pesaje por fotos ---------- */
+#pesajeF{z-index:30}
+.pfz-frame{flex:1;width:100%;border:0;display:block;background:#000}
+.ibtn.ps-cam{color:var(--acc-text,var(--acc));border-color:color-mix(in srgb,var(--acc) 40%,transparent)!important}
+
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media (min-width:760px){.det-l{width:40%}.list{max-width:760px;margin:0 auto;width:100%}.kpis,.toolbar{max-width:760px;margin-left:auto;margin-right:auto;width:100%}}
 </style>
@@ -6385,7 +6391,7 @@ function ekRenderPeso(){
         <button class="k-btn sm wadd" data-addrow data-g="${gi}" data-after="${rows.indexOf(filas[filas.length - 1] ? filas[filas.length - 1].x : gr.filas[0])}">${ico('plus', 'ico-sm')}Pallet</button></div>`;
     }).join('');
   }).join('');
-  ekSetHTML(el, `<div class="hdr"><button class="back" id="psBack" aria-label="Volver">${ico('left')}</button><div class="ttl dt-ttl"><span class="dt-logo">${ekLogo(r.codigo)}</span><b>Pesos · ${esc(r.guias.map(g => g.numero_guia).join(', '))}</b></div><div class="right"></div></div>
+  ekSetHTML(el, `<div class="hdr"><button class="back" id="psBack" aria-label="Volver">${ico('left')}</button><div class="ttl dt-ttl"><span class="dt-logo">${ekLogo(r.codigo)}</span><b>Pesos · ${esc(r.guias.map(g => g.numero_guia).join(', '))}</b></div><div class="right"><button class="ibtn ps-cam" id="psCam" aria-label="Completar con fotos">${ico('camera')}</button></div></div>
     <div class="wsum"><div><span>Pesados</span><b class="num">${hechos}/${tot}</b></div><div><span>Neto</span><b class="num">${neto.toLocaleString('es-PE', { maximumFractionDigits:1 })}</b></div><div><span>Kg/jaba</span><b class="num">${(() => { const j = r.guias.reduce((s, g) => s + getHojaRows(g).filter(x => parseFloat(x.pesoBruto)).reduce((a, x) => a + (parseInt(x.jabas, 10) || 0), 0), 0); return j && neto ? (neto / j).toFixed(2) : '—'; })()}</b></div></div>
     <div class="wprog"><i style="width:${tot ? Math.round(hechos / tot * 100) : 0}%"></i></div>
     <div class="body" id="psBody">${bloques}</div>
@@ -6413,7 +6419,61 @@ function ekRenderPeso(){
   });
   $id('psHoja').onclick = () => ekHojaSheet([r]);
   $id('psXls').onclick = () => ekExcelPeso(r);
+  $id('psCam').onclick = () => ekPesajeFotos(r.id);
 }
+
+/* ---------- Pesaje por fotos (del APK PalletFlow Pesaje): rótulo → balanza → parihuela ---------- */
+function ekPesajeFotos(rid){
+  const r = ekRec(rid); if (!r) return;
+  try { localStorage.setItem('pfp:master', JSON.stringify(EK.state.master || [])); } catch (e) {}
+  EK.ui.pesajeRec = rid;
+  const el = ekOpen('pesajeF', `<div class="hdr"><div class="ttl"><b>Pesaje por fotos</b><small>${esc(tabCfg(r.codigo).label)} · ${esc(r.guias.map(g => g.numero_guia).join(', '))}</small></div><div class="right"></div><button class="back" id="pfzX" aria-label="Cerrar">${ico('x')}</button></div>
+    <iframe id="pfzFrame" class="pfz-frame" src="pesaje/index.html" allow="camera; microphone; fullscreen" title="Pesaje por fotos"></iframe>`, { up:true });
+  $id('pfzX').onclick = () => ekClose('pesajeF');
+}
+function ekClaveCorr(c){ const t = String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); const m = t.match(/^([A-Z]{2}).*?(\d+)$/); return m ? m[1] + (+m[2]) : ''; }
+function ekAplicarPesos(r, j){
+  const nl = x => String(x || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  ekUsarTurno(r.turno);
+  const G = r.guias.map(g => {
+    const rows = getHojaRows(g);
+    const grupos = pfHojaGrupos(rows).map(gr => { const f0 = gr.filas[0] || {}, l = g.lotes[gr.li] || {};
+      return { gr, cor:ekClaveCorr(f0.correlativoCode || (gr.li != null ? ekBigCode(g, gr.li) : '')), lote:nl(l.lote || f0.campo) }; });
+    return { g, rows, grupos };
+  });
+  let puestos = 0; const sin = [];
+  (j && j.pallets || []).forEach(p => {
+    const kc = ekClaveCorr(p.correlativo), kl = nl(p.lote);
+    let d = null;
+    for (const x of G) { const q = kc && x.grupos.find(z => z.cor === kc); if (q) { d = { x, q }; break; } }
+    if (!d) for (const x of G) { const q = kl && x.grupos.find(z => z.lote === kl); if (q) { d = { x, q }; break; } }
+    if (!d) { sin.push(p.correlativo || p.lote || '¿?'); return; }
+    const libres = d.q.gr.filas.filter(f => !(f.groupEnd && pfFilaVacia(f) && d.q.gr.filas.length > 1) && !parseFloat(f.pesoBruto) && !f._pz);
+    let fila = libres.find(f => p.jabas != null && +f.jabas === +p.jabas) || libres[0];
+    if (!fila) {
+      const ult = d.q.gr.filas[d.q.gr.filas.length - 1], k = d.x.rows.indexOf(ult);
+      fila = { lote:'', campo:'', codigo:'', clp:'', pesoBruto:'', pesoPalet:'', jabas:'', obs:'' };
+      d.x.rows.splice(k + 1, 0, fila); d.q.gr.filas.push(fila);
+    }
+    if (p.pesoBruto != null) fila.pesoBruto = String(p.pesoBruto);
+    if (p.pesoPalet != null) fila.pesoPalet = String(p.pesoPalet);
+    if (p.jabas != null && !(parseInt(fila.jabas, 10) > 0)) fila.jabas = String(p.jabas);
+    fila._pz = 1; puestos++;
+  });
+  G.forEach(x => { x.rows.forEach(f => { delete f._pz; }); ekRegroup(x.rows, x.g); x.g.hojaPesoOverride = x.rows; });
+  ekSave();
+  return { puestos, sin };
+}
+window.ekRecibirPesos = j => {
+  const r = ekRec(EK.ui.pesajeRec); if (!r) return;
+  const res = ekAplicarPesos(r, j);
+  ekClose('pesajeF');
+  setTimeout(() => {
+    if ($id('peso')) ekRenderPeso(); else ekOpenPeso(r.id);
+    ekAvisoCentro(res.puestos ? `${res.puestos} peso${res.puestos === 1 ? '' : 's'} en la hoja` : 'No se pasó ningún peso', res.puestos ? 'ok' : 'bad');
+    if (res.sin.length) setTimeout(() => ekAlert(`Estos pallets no son de esta guía (no se pasaron):\n• ${res.sin.join('\n• ')}`), 900);
+  }, 250);
+};
 
 /* ---------- Hoja de peso: solo Imprimir y Lista de pesaje ---------- */
 async function ekPedirCorrelativos(recs){

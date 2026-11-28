@@ -23,6 +23,7 @@ import android.view.WindowManager;
 import android.webkit.DownloadListener;
 import android.webkit.JavascriptInterface;
 import android.webkit.MimeTypeMap;
+import android.webkit.PermissionRequest;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -57,6 +58,8 @@ public class MainActivity extends Activity {
     private static final String START_URL = "https://" + HOST + "/index.html";
     private static final int REQ_FILE = 1001;
     private static final int REQ_PERM = 1002;
+    private static final int REQ_CAM = 1003;
+    private PermissionRequest camPendiente;
 
     private WebView web;
     private ValueCallback<Uri[]> fileCallback;
@@ -120,6 +123,24 @@ public class MainActivity extends Activity {
             @Override
             public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
                 return showFileChooser(callback, params);
+            }
+
+            // Cámara dentro de la página (Pesaje por fotos)
+            @Override
+            public void onPermissionRequest(final PermissionRequest request) {
+                runOnUiThread(new Runnable() {
+                    public void run() {
+                        boolean video = false;
+                        for (String r : request.getResources()) if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(r)) video = true;
+                        if (!video) { request.deny(); return; }
+                        if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                            request.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE});
+                        } else {
+                            camPendiente = request;
+                            requestPermissions(new String[]{Manifest.permission.CAMERA}, REQ_CAM);
+                        }
+                    }
+                });
             }
         });
 
@@ -317,6 +338,11 @@ public class MainActivity extends Activity {
 
     private Intent buildCameraIntent() {
         try {
+            // con el permiso CAMERA declarado, la cámara del sistema solo abre si ya se concedió
+            if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(new String[]{Manifest.permission.CAMERA}, REQ_PERM);
+                return null;
+            }
             Intent cam = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
             if (cam.resolveActivity(getPackageManager()) == null) return null;
             ContentValues cv = new ContentValues();
@@ -588,6 +614,17 @@ public class MainActivity extends Activity {
     }
 
     // ---------- Ciclo de vida ----------
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == REQ_CAM && camPendiente != null) {
+            boolean ok = grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED;
+            if (ok) camPendiente.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE});
+            else { camPendiente.deny(); Toast.makeText(this, "Sin permiso de cámara", Toast.LENGTH_SHORT).show(); }
+            camPendiente = null;
+        }
+    }
 
     @Override
     protected void onSaveInstanceState(Bundle outState) {
