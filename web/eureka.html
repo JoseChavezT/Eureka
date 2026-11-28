@@ -1076,6 +1076,55 @@ button.wft{background:var(--s2);border:1px solid var(--line2)}
 .cm-frame{transition:width .45s var(--k-spring),height .45s var(--k-spring),opacity .3s}
 .cm-frame.oculto{opacity:0}
 .cm-sh.auto .cm-ring{transition:stroke-dashoffset .6s linear}
+.cm-frame.fin{opacity:0}
+.cm-zrow{display:flex;align-items:center;gap:8px}
+.cm-autob{display:flex;align-items:center;gap:6px;height:42px;padding:0 14px;border-radius:99px;background:rgba(20,20,20,.55);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.16);color:rgba(255,255,255,.7);font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.cm-autob.on{color:#000;background:#fde047;border-color:#fde047}
+.cm-ok{width:76px;height:64px;display:grid;place-items:center;border-radius:20px;background:rgba(20,20,20,.6);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.15);color:rgba(255,255,255,.35)}
+.cm-ok .ico{width:34px;height:34px;stroke-width:2.8}
+.cm-ok:not([disabled]){color:#fff}
+.cm-ok.listo{background:#4ade80;border-color:#4ade80;color:#000;animation:cmOk 1.4s ease-in-out infinite}
+.cm-ok.esp{opacity:.6}
+@keyframes cmOk{0%,100%{box-shadow:0 0 0 0 rgba(74,222,128,.55)}50%{box-shadow:0 0 0 12px rgba(74,222,128,0)}}
+.cm-pts{display:inline-flex;gap:5px;vertical-align:middle;margin-left:4px}
+.cm-pts i{width:10px;height:10px;border-radius:99px;background:rgba(255,255,255,.25);transition:background .15s,transform .15s}
+.cm-pts i.on{background:#4ade80;transform:scale(1.15)}
+.cm-carga{display:inline-flex;gap:5px}
+.cm-carga i{width:9px;height:9px;border-radius:99px;background:#fff;opacity:.25;animation:cmC 1s infinite}
+.cm-carga i:nth-child(2){animation-delay:.15s}.cm-carga i:nth-child(3){animation-delay:.3s}
+@keyframes cmC{0%,100%{opacity:.25}40%{opacity:1}}
+/* teclado de la parihuela */
+.pk-sh{padding-top:14px}
+.pk-res{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.pk-res>img{width:56px;height:56px;border-radius:14px;object-fit:cover;background:var(--s2);flex:none}
+.pk-res-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.pk-res-t b{font-family:var(--mono);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pk-res-t button{background:none;padding:0;text-align:left;font-size:12.5px;color:var(--mut)}
+.pk-res-t u{text-decoration:none;color:var(--fg2);font-weight:700}
+.pk-bruto{flex:none;display:flex;flex-direction:column;align-items:center;padding:8px 14px;border-radius:16px;background:var(--s2);border:1px solid var(--line2)}
+.pk-bruto small{font-size:9.5px;font-weight:800;letter-spacing:.12em;color:var(--mut2)}
+.pk-bruto b{font-family:var(--display);font-size:20px;font-weight:900}
+.pk-vis{padding:12px 18px;border-radius:20px;border:2px solid var(--acc);background:#000;margin-bottom:12px}
+.pk-vis.j{border-color:var(--yellow)}
+.pk-vis small{display:block;font-size:11px;font-weight:800;letter-spacing:.1em;color:var(--acc-text,var(--acc))}
+.pk-vis.j small{color:var(--yellow)}
+.pk-val b{font-family:var(--display);font-size:50px;font-weight:900;letter-spacing:-.03em;line-height:1.1}
+.pk-val span{font-size:16px;color:var(--mut);margin-left:6px}
+.pk-vis em{display:block;font-style:normal;font-size:12px;color:var(--mut2)}
+.pk-tec{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.pk-tec button{height:58px;border-radius:16px;background:var(--s2);font-family:var(--display);font-size:24px;font-weight:700;color:var(--fg);display:grid;place-items:center;transition:transform .1s,background .15s}
+.pk-tec button:active{transform:scale(.95);background:var(--s3)}
+.pk-ok{width:100%;height:56px;font-size:16px}
+/* ¿Reemplazar por? */
+.rp-l{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0 12px}
+.rp-f{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:14px 6px;border-radius:16px;background:var(--s1);border:1px solid var(--line2);border-left:4px solid var(--lc)}
+.rp-f b{font-family:var(--display);font-size:26px;font-weight:900}
+.rp-f small{font-size:9.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--mut2)}
+.rp-f span{font-size:12px;color:var(--mut)}
+.rp-f.pes{opacity:.55}
+.rp-f.sug{border-color:var(--yellow);box-shadow:0 0 0 1px var(--yellow),0 10px 24px -14px var(--yellow)}
+.rp-f em{position:absolute;top:6px;right:8px;font-style:normal;font-size:9px;font-weight:800;color:var(--yellow);text-transform:uppercase}
+.rp-nuevo{width:100%}
 #ekcam{z-index:35;background:#000;padding:0;color:#fff}
 #ekcam [hidden]{display:none!important}
 #ekcam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
@@ -6805,6 +6854,12 @@ async function ekPzLeer(p, img, cr){
   } catch (e) { console.error(e); }
   EKOCR.activos.delete(p.id);
   try { const f = ekPzFocoRot(ls, img); if (f) { p.focoR = f.foco; p.giro = f.giro; } } catch (e) {}
+  // ¿jabas corregidas a mano? (número tachado, o un número escrito a mano junto a "224 JABAS")
+  try {
+    const jl = ls.find(l => !l.giro && /^\d{1,3}\s*JA[BR]A[S5]$/i.test(String(l.text).trim()));
+    const sue = (d.sueltos || []).map(x => parseInt(x, 10)).filter(x => x >= 10 && x <= 260 && x !== d.jabas);
+    if (d.jabasTachadas || (jl && ekTachado(img, jl)) || sue.length) { p.jabMod = 1; const sg = d.jabasMano || sue[0]; if (sg) p.jabSug = sg; }
+  } catch (e) {}
   const v = p.dVivo || {}; delete p.dVivo;
   ['correlativo', 'lote', 'n', 'total', 'jabas', 'variedad', 'guia'].forEach(k => { if ((d[k] == null || d[k] === '') && v[k] != null && v[k] !== '') d[k] = v[k]; });
   p.d = { correlativo:d.correlativo || '', lote:d.lote || '', n:d.n, total:d.total, jabas:d.jabas, variedad:d.variedad || '', guia:d.guia || '' };
@@ -7109,7 +7164,7 @@ async function ekCamIniciar(C){
       const z = $id('cmZ'); z.innerHTML = zs.map(n => `<button data-z="${n}" class="${n === 1 ? 'on' : ''}">${n}×</button>`).join('');
       z.querySelectorAll('[data-z]').forEach(b => b.onclick = async () => { try { await C.track.applyConstraints({ advanced:[{ zoom:+b.dataset.z }] }); } catch (e) {} z.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); ekVibrar(); });
     }
-    C.vivo = setInterval(() => ekCamVivo(C), 280);
+    C.vivo = setInterval(() => ekCamVivo(C), 140);
   } catch (e) {
     ekCamError('No se pudo abrir la cámara. Revisa que EUREKA tenga permiso de cámara, o elige una foto de la galería.');
   }
@@ -7332,6 +7387,349 @@ function ekCamVolar(mini){
   cam.appendChild(im);
   requestAnimationFrame(() => requestAnimationFrame(() => { const u = $id('cmUlt'); const t = u && !u.hidden ? u.getBoundingClientRect() : { left:20, top:a.top - 90 }; im.style.transform = `translate(${t.left - (a.left + a.width / 2 - 40)}px,${t.top - (a.top - 120)}px) scale(.3)`; im.style.opacity = '0'; }));
   setTimeout(() => im.remove(), 700);
+}
+
+/* =====================================================================
+   EUREKA 10.6 — Cámara con el MISMO flujo del APK de Pesaje
+   rótulo (foto sola apenas se ve y está quieto, se lee en segundo plano)
+   → balanza (3 puntitos = 3 lecturas iguales → foto sola)
+   → ✓ → teclado propio: ¿Cantidad? (si el rótulo fue corregido a mano) → parihuela → siguiente pallet
+   ===================================================================== */
+IC.ok = '<path d="M5 12.5l4.5 4.5L19 7.5"/>';
+IC.auto = '<path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><circle cx="12" cy="12" r="5"/>';
+const EK_PUNTOS = n => `<span class="cm-pts">${[0, 1, 2].map(i => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>`;
+const EK_CARGA = '<span class="cm-carga"><i></i><i></i><i></i></span>';
+
+async function ekCam(ids, dest){
+  const recs = ids.map(ekRec).filter(Boolean); if (!recs.length) return;
+  ekUsarTurno(recs[0].turno);
+  if (EKCAM.s) ekCamApagar();
+  const C = EKCAM.s = { ids, dest:dest || null, paso:dest ? dest.tipo : 'rot', cur:null, est:null, tara:EK.state.pzTara != null ? EK.state.pzTara : '', vivo:null, auto:ekPref('pzAuto', true), movs:[], nits:[] };
+  const cl = dest ? (dest.tipo === 'bal' ? 'Repetir balanza' : 'Repetir rótulo') : '';
+  ekOpen('ekcam', `<video id="cmV" playsinline muted autoplay></video><div class="cm-flash" id="cmFl"></div>
+    <div class="cm-top"><div class="cm-l"><button class="cm-ib" id="cmGal" aria-label="Elegir foto">${ico('gal')}</button><button class="cm-ib" id="cmTorch" aria-label="Linterna" hidden>${ico('flash')}</button></div>
+      <div class="cm-paso">${dest ? `<b>${cl}</b>` : `<b id="cmN">Pallet 1</b><span class="cm-steps"><i id="cmS1">Rótulo</i><i id="cmS2">Balanza</i></span>`}</div>
+      <div class="cm-r"><button class="cm-ib" id="cmX" aria-label="Cerrar">${ico('x')}</button></div></div>
+    <div class="cm-frame rot" id="cmFr"><i></i><i></i><i></i><i></i><span class="cm-scan"></span></div><svg class="cm-ar" id="cmAr"><path d=""/></svg><div class="cm-etq" id="cmEtq"></div>
+    <div class="cm-hint" id="cmH"></div>
+    <div class="cm-low"><button class="cm-ult" id="cmUlt" hidden></button><div class="cm-zrow"><button class="cm-autob ${C.auto ? 'on' : ''}" id="cmAuto">${ico('auto', 'ico-sm')}<span>Auto</span></button><div class="cm-zoom" id="cmZ"></div></div></div>
+    <div class="cm-bot">${dest ? '<span class="cm-sp"></span>' : `<button class="cm-hoja" id="cmHoja"><b id="cmCnt">0/0</b><small>Hoja</small></button>`}
+      <button class="cm-sh" id="cmSh" aria-label="Tomar foto"><svg viewBox="0 0 80 80"><circle class="cm-ring" cx="40" cy="40" r="37"/></svg><i></i></button>
+      ${dest ? '<span class="cm-sp"></span>' : `<button class="cm-ok" id="cmOk" aria-label="Listo: parihuela" disabled>${ico('ok')}</button>`}</div>
+    <div class="cm-err" id="cmErr" hidden></div><input type="file" id="cmFile" accept="image/*" hidden>`, { up:true });
+  $id('cmX').onclick = () => ekClose('ekcam');
+  $id('cmSh').onclick = () => ekCamDisparar();
+  $id('cmGal').onclick = () => $id('cmFile').click();
+  $id('cmFile').onchange = async e => {
+    const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
+    const u = URL.createObjectURL(f);
+    try { const im = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = u; });
+      const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; c.getContext('2d').drawImage(im, 0, 0); EKCAM.s && (EKCAM.s.lastR = null); await ekCamProcesar(c); }
+    catch (er) { ekToast('No se pudo abrir esa foto', 'bad'); } finally { URL.revokeObjectURL(u); }
+  };
+  $id('cmTorch').onclick = async () => { const C2 = EKCAM.s; if (!C2 || !C2.track) return; C2.torch = !C2.torch; try { await C2.track.applyConstraints({ advanced:[{ torch:C2.torch }] }); } catch (e) {} $id('cmTorch').classList.toggle('on', C2.torch); };
+  $id('cmAuto').onclick = () => { const C2 = EKCAM.s; if (!C2) return; C2.auto = !C2.auto; ekPrefSet('pzAuto', C2.auto); $id('cmAuto').classList.toggle('on', C2.auto); ekToast(C2.auto ? 'Disparo automático activado' : 'Disparo automático apagado: toca el botón para tomar la foto'); ekCamPintar(); };
+  if ($id('cmHoja')) $id('cmHoja').onclick = () => ekClose('ekcam');
+  if ($id('cmOk')) $id('cmOk').onclick = () => ekCamListo();
+  $id('cmUlt').onclick = () => { if (EKCAM.s && EKCAM.s.ultId) ekPzSheet(EKCAM.s.ultId); };
+  const s1 = $id('cmS1'); if (s1) s1.onclick = () => { const C2 = EKCAM.s; if (C2 && C2.paso !== 'rot' && C2.cur) { if (C2.cur.bal) return; ekPzBorrarFotos(C2.cur.id); C2.cur = null; ekCamPaso('rot'); } };
+  const s2 = $id('cmS2'); if (s2) s2.onclick = () => { const C2 = EKCAM.s; if (C2 && C2.paso === 'fin' && C2.cur) ekCamPaso('bal'); };
+  ekCamPaso(C.paso);
+  try { await ekPzLibs(); C.est = PFBalanza.crearEstabilizador(3); } catch (e) { ekCamError('No se pudieron cargar los lectores.'); }
+  EKOCR.arrancar();
+  ekCamIniciar(C);
+}
+function ekCamPaso(paso){
+  const C = EKCAM.s; if (!C) return;
+  C.paso = paso; if (C.est) C.est.reiniciar();
+  C.vr = null; C.vivoRot = null; C.movs = []; C.nits = []; clearTimeout(C.autoT); C.autoT = null; C.hintFijo = false; ekArOcultar();
+  const fr = $id('cmFr'); if (fr) { fr.classList.toggle('rot', paso === 'rot'); fr.classList.toggle('bal', paso === 'bal'); fr.classList.toggle('fin', paso === 'fin'); }
+  const sh = $id('cmSh'); if (sh) { sh.classList.remove('auto'); sh.style.setProperty('--prog', 0); }
+  ekCamPintar();
+}
+function ekCamPintar(){
+  const C = EKCAM.s; if (!C || !$id('ekcam')) return;
+  const recs = C.ids.map(ekRec).filter(Boolean);
+  let tot = 0, hechos = 0;
+  recs.forEach(r => r.guias.forEach(g => pfHojaGrupos(getHojaRows(g)).forEach(gr => gr.filas.forEach(f => { if (f.groupEnd && pfFilaVacia(f) && gr.filas.length > 1) return; tot++; if (parseFloat(f.pesoBruto)) hechos++; }))));
+  if ($id('cmCnt')) $id('cmCnt').textContent = `${hechos}/${tot}`;
+  if ($id('cmN')) $id('cmN').textContent = `Pallet ${ekPzTodos(recs).length + 1}`;
+  const s1 = $id('cmS1'), s2 = $id('cmS2'), p = C.cur;
+  if (s1) { s1.className = C.paso === 'rot' ? 'on' : 'ok'; s2.className = C.paso === 'bal' ? 'on' : (p && (p.bal || p.balEnRot) ? 'ok' : ''); }
+  const ok = $id('cmOk'); if (ok) { ok.disabled = !(p && p.rot); ok.classList.toggle('listo', C.paso === 'fin'); }
+  const h = $id('cmH');
+  if (h && !C.hintFijo) h.textContent = C.dest ? (C.paso === 'rot' ? 'Apunta al rótulo de este pallet' : 'Apunta a la balanza')
+    : C.paso === 'rot' ? (C.auto ? 'Apunta al rótulo · la foto se toma sola' : 'Apunta al rótulo y toma la foto')
+    : C.paso === 'bal' ? (C.auto ? 'Apunta a la balanza · se toma sola con el peso quieto' : 'Apunta a la balanza y toma la foto')
+    : (p && p.peso == null ? 'No se leyó el peso: otra foto, o ✓ y escríbelo en BRUTO' : 'Toca ✓ para la parihuela');
+  const u = C.dest ? null : ekPzUltimo(recs), b = $id('cmUlt');
+  if (b) {
+    if (!u) b.hidden = true;
+    else {
+      const t = ekPzTexto(u.p) + (u.sin ? '?' : ''), nuevo = C.ultId !== u.p.id || C.ultTxt !== t;
+      C.ultId = u.p.id; C.ultTxt = t;
+      b.hidden = false; b.className = 'cm-ult' + (u.sin && !u.p.leyendo ? ' bad' : '') + (nuevo ? ' pop' : '');
+      b.innerHTML = `${u.p.mini ? `<img src="${u.p.mini}" alt="">` : ''}<span>${esc(ekPzTexto(u.p))}</span>${u.p.leyendo ? '<i class="ps-spin"></i>' : u.sin ? '<em>¿lote?</em>' : ico('check', 'ico-sm')}`;
+    }
+  }
+}
+/* ¿El teléfono está quieto y la imagen nítida? (como el APK: varianza del Laplaciano + cuadros parecidos) */
+function ekCamQuieto(C, v){
+  const W = 200, H = Math.max(1, Math.round(W * v.videoHeight / v.videoWidth));
+  const c = C._qc || (C._qc = document.createElement('canvas')); if (c.width !== W) { c.width = W; c.height = H; }
+  const x = c.getContext('2d', { willReadFrequently:true }); x.drawImage(v, 0, 0, W, H);
+  const d = x.getImageData(0, 0, W, H).data, g = new Float32Array(W * H);
+  for (let i = 0; i < W * H; i++) g[i] = .299 * d[i * 4] + .587 * d[i * 4 + 1] + .114 * d[i * 4 + 2];
+  let s = 0, s2 = 0, n = 0, dif = 0;
+  for (let yy = 1; yy < H - 1; yy++) for (let xx = 1; xx < W - 1; xx++) { const i = yy * W + xx, l = 4 * g[i] - g[i - 1] - g[i + 1] - g[i - W] - g[i + W]; s += l; s2 += l * l; n++; }
+  const nit = n ? s2 / n - (s / n) ** 2 : 0;
+  if (C._qg && C._qg.length === g.length) { for (let i = 0; i < g.length; i += 3) dif += Math.abs(g[i] - C._qg[i]); dif /= g.length / 3; } else dif = 99;
+  C._qg = g; const t = Date.now();
+  C.movs.push(dif); if (C.movs.length > 3) C.movs.shift();
+  C.nits.push([t, nit]); C.nits = C.nits.filter(z => t - z[0] < 2500);
+  const max = Math.max(...C.nits.map(z => z[1]));
+  C.quieto = C.movs.length >= 3 && Math.max(...C.movs) < 4.5;
+  C.nitida = nit >= max * .8 && nit > 40;
+  return C.quieto && C.nitida;
+}
+// cada cuadro (rápido): rótulo → quieto + lectura en vivo; balanza → 7 segmentos con los 3 puntitos
+function ekCamVivo(C){
+  if (EKCAM.s !== C || C.ocupado || C.paso === 'fin' || document.querySelector('.sheet,.dlg-scrim')) return;
+  const v = $id('cmV'); if (!v || !v.videoWidth) return;
+  if (C.paso === 'rot') {
+    const q = ekCamQuieto(C, v);
+    ekCamVivoRot(C);
+    // foto apenas se ve el rótulo y el teléfono está quieto: se lee completo en segundo plano
+    if (C.auto && q && C.vivoRot && Date.now() - C.vivoRot.t < 1600 && !C.autoT) ekCamAutoDisparo(C, 120);
+    return;
+  }
+  if (!window.PFBalanza || !C.est) return;
+  const k = Math.min(1, 960 / Math.max(v.videoWidth, v.videoHeight));
+  const c = C._vc || (C._vc = document.createElement('canvas')); c.width = Math.round(v.videoWidth * k); c.height = Math.round(v.videoHeight * k);
+  const x = c.getContext('2d', { willReadFrequently:true }); x.drawImage(v, 0, 0, c.width, c.height);
+  let r = null; try { r = PFBalanza.leerBalanza(x.getImageData(0, 0, c.width, c.height)); } catch (e) {}
+  const e = C.est.agregar(r && r.ok ? r : null), n = Math.min(3, e.cuenta || 0);
+  if (r && r.caja) {
+    const M = ekCamMapa(v), q = r.caja;
+    ekArMostrar({ x:M.ox + q.x / k * M.s, y:M.oy + q.y / k * M.s, w:q.w / k * M.s, h:q.h / k * M.s }, e.estable ? `<b>${ekFmtKg(r.peso)}</b> kg ${EK_PUNTOS(3)}` : (n ? EK_PUNTOS(n) : EK_CARGA), !!e.estable, 'bal');
+  } else ekArOcultar();
+  const sh = $id('cmSh'); if (sh) sh.style.setProperty('--prog', Math.min(1, n / 3));
+  if (e.estable) {
+    C.vivoPeso = e.peso; C.vivoPesoT = Date.now();
+    if (C.auto && !C.autoT) { C.est.reiniciar(); ekCamAutoDisparo(C, 80); }
+  }
+}
+function ekCamAutoDisparo(C, ms){
+  const sh = $id('cmSh'); if (sh) { sh.classList.add('auto'); sh.style.setProperty('--prog', 1); }
+  C.autoT = setTimeout(() => { C.autoT = null; if (EKCAM.s === C && !C.ocupado && C.paso !== 'fin') ekCamDisparar(); }, ms);
+}
+/* Rótulo en vivo: lectura rápida de la zona del recuadro (y luego solo de donde está el rótulo) */
+async function ekCamVivoRot(C){
+  if (C.vrBusy || (C.dest && C.dest.tipo !== 'rot') || !window.PFRotulo || EKOCR.ocupado()) return;
+  const v = $id('cmV'); if (!v || !v.videoWidth) return;
+  const R = (C.zona && Date.now() - C.zona.t < 2500) ? C.zona.R : ekCamRegion(v); if (!R) return;
+  C.vrBusy = true;
+  try {
+    const rc = ekRecorte(v, R, 820);
+    const m = await EKOCR.leer(rc.img, { rapido:true, lado:820 });
+    if (EKCAM.s !== C || C.paso !== 'rot' || C.ocupado) return;
+    const ls = m.lineas || [], d = PFRotulo.leerRotulo(ls);
+    if (!d.correlativo) { C.zona = null; if (!C.vr || Date.now() - C.vr.t > 2000) { C.vr = null; ekArOcultar(); if (C.hintFijo) { C.hintFijo = false; ekCamPintar(); } } return; }
+    try { PFRotulo.segunCodigo(d, EK.state.master || []); } catch (e) {}
+    // el rótulo del pallet que se acaba de pesar no se vuelve a fotografiar (como el APK)
+    const U = C.ultRot;
+    if (U && d.correlativo === U.corr && (d.n == null || U.n == null || d.n === U.n)) { C.vivoRot = null; ekArOcultar(); const h = $id('cmH'); C.hintFijo = true; if (h) h.textContent = 'Ese pallet ya está pesado · apunta al siguiente rótulo'; return; }
+    const f = ekPzFocoRot(ls, rc.img), M = ekCamMapa(v);
+    const fo = f ? f.foco : (() => { const it = PFRotulo.buscarCorrelativo(ls).item; return { x:(it.x - it.h * 3) / rc.c.width, y:(it.y - it.h * 3) / rc.c.height, w:(it.w + it.h * 6) / rc.c.width, h:it.h * 9 / rc.c.height }; })();
+    // la próxima lectura, solo esa zona (más rápida)
+    const zx = R.x + fo.x * rc.c.width / rc.k, zy = R.y + fo.y * rc.c.height / rc.k, zw = fo.w * rc.c.width / rc.k, zh = fo.h * rc.c.height / rc.k;
+    C.zona = { t:Date.now(), R:{ x:Math.max(0, zx - zw * .15), y:Math.max(0, zy - zh * .15), w:Math.min(v.videoWidth - Math.max(0, zx - zw * .15), zw * 1.3), h:Math.min(v.videoHeight - Math.max(0, zy - zh * .15), zh * 1.3) } };
+    const [x0, y0] = [M.ox + zx * M.s, M.oy + zy * M.s], [x1, y1] = [M.ox + (zx + zw) * M.s, M.oy + (zy + zh) * M.s];
+    const igual = C.vr && C.vr.corr === d.correlativo && Date.now() - C.vr.t < 4000;
+    C.vr = { corr:d.correlativo, veces:igual ? C.vr.veces + 1 : 1, t:Date.now() };
+    C.vivoRot = { d, t:Date.now() };
+    const mod = d.jabasTachadas || (d.sueltos && d.sueltos.some(x => +x >= 10 && +x !== d.jabas));
+    const txt = [`<em>${esc(d.correlativo)}</em>`, d.lote ? esc(d.lote) : '', mod ? '<em>✎ jabas</em>' : (d.jabas != null ? d.jabas + ' jb' : ''), d.n != null ? `${d.n}/${d.total || '?'}` : ''].filter(Boolean).join(' · ');
+    ekArMostrar({ x:x0, y:y0, w:x1 - x0, h:y1 - y0 }, txt, true, 'rot');
+    { const h = $id('cmH'); C.hintFijo = true; if (h) h.textContent = C.auto ? 'Rótulo · quieto y se toma sola' : 'Rótulo leído · toma la foto'; }
+    if (!igual) { try { navigator.vibrate && navigator.vibrate(12); } catch (e) {} }
+    if (C.auto && C.quieto && !C.autoT) ekCamAutoDisparo(C, 60);
+    else { const sh = $id('cmSh'); if (sh && !C.autoT) sh.style.setProperty('--prog', .5); }
+  } catch (e) { console.error(e); }
+  finally { C.vrBusy = false; }
+}
+async function ekCamProcesar(c){
+  const C = EKCAM.s; if (!C) return;
+  C.ocupado = true; const sh = $id('cmSh'); if (sh) { sh.classList.add('busy'); sh.style.setProperty('--prog', 0); }
+  try {
+    const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .86));
+    const mini = ekMini(c, 220);
+    let bal = null, focoB = null; try { const bi = ekImgData(c, 1920); bal = window.PFBalanza ? PFBalanza.leerBalanza(bi) : null; focoB = ekPzFocoBal(bal, bi); } catch (e) {}
+    if (C.vivoPeso != null && Date.now() - (C.vivoPesoT || 0) < 2500 && !(bal && bal.ok)) bal = Object.assign({}, bal || {}, { ok:true, peso:C.vivoPeso });
+    C.vivoPeso = null;
+    if (C.dest) return await ekCamRetoma(C, c, blob, mini, bal, focoB);
+    if (C.paso === 'rot') {
+      const p = C.cur = { id:'pz' + uid(), t:Date.now(), mini, d:null, leyendo:true, abierto:true, peso:null, tara:'', ri:C.ids.slice(), rot:1 };
+      if (focoB) p.focoB = focoB;
+      if (C.vivoRot && Date.now() - C.vivoRot.t < 5000) p.dVivo = C.vivoRot.d;
+      ekCamVolar(mini);
+      C.lectura = (async () => { await EKDB.set('files', p.id + ':rot', blob); await ekPzLeer(p, ekImgData(c, 1600), C.lastR ? { c, R:C.lastR } : null); })();
+      if (bal && bal.ok) { p.peso = bal.peso; p.balEnRot = 1; ekCamPaso('fin'); }
+      else ekCamPaso('bal');
+    } else {
+      const p = C.cur; if (!p) { ekCamPaso('rot'); return; }
+      EKDB.set('files', p.id + ':bal', blob); p.bal = 1; p.focoB = focoB || null; delete p.balEnRot;
+      ekCamVolar(mini);
+      if (bal && bal.ok) p.peso = bal.peso;
+      else { p.peso = null; try { navigator.vibrate && navigator.vibrate([30, 60, 30]); } catch (e) {} }
+      ekCamPaso('fin');
+    }
+  } finally { C.ocupado = false; if (sh) sh.classList.remove('busy'); }
+}
+// al salir de la cámara a medias: el pallet se guarda tal cual (sin parihuela)
+function ekCamCerrarPallet(){ const C = EKCAM.s; if (C && C.cur && C.cur.rot) ekCamGuardar(C.cur); }
+
+/* ✓ → teclado propio (como el APK): ¿Cantidad? si el rótulo fue corregido a mano, luego la parihuela */
+async function ekCamListo(){
+  const C = EKCAM.s; if (!C || !C.cur || !C.cur.rot) return;
+  const p = C.cur;
+  if (p.leyendo && C.lectura) { const ok = $id('cmOk'); if (ok) ok.classList.add('esp'); try { await C.lectura; } catch (e) {} if (ok) ok.classList.remove('esp'); }
+  if (EKCAM.s !== C || C.cur !== p) return;
+  ekPzTeclado(p);
+}
+function ekPzTeclado(p){
+  const C = EKCAM.s; if (!C) return;
+  const d = p.d || {}, ultTara = C.tara === '' || C.tara == null ? '' : String(C.tara);
+  const est = p.jabMod ? { obj:'jabas', valor:p.jabSug != null ? String(p.jabSug) : '', nuevo:true } : { obj:'tara', valor:ultTara, nuevo:true };
+  est.bruto = p.peso != null ? String(p.peso) : '';
+  const s = ekSheet(`<div class="pk-res">${p.mini ? `<img src="${p.mini}" alt="">` : '<img alt="">'}
+      <div class="pk-res-t"><b>${esc(d.correlativo || 'Rótulo sin leer')}${d.n != null ? ' · ' + d.n + '/' + (d.total || '?') : ''}</b><button id="pkJ"></button></div>
+      <button class="pk-bruto" id="pkBruto"><small>BRUTO</small><b id="pkB"></b></button></div>
+    <div class="pk-vis"><small id="pkT"></small><div class="pk-val"><b id="pkV"></b><span id="pkU"></span></div><em id="pkS"></em></div>
+    <div class="pk-tec">${['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'x'].map(k => `<button data-k="${k}">${k === 'x' ? ico('left') : k}</button>`).join('')}</div>
+    <button class="k-btn pri pk-ok" id="pkOk"></button>`);
+  s.classList.add('pk-sh');
+  const TIT = { tara:'PESO DE PARIHUELA', bruto:'PESO BRUTO (A MANO)', jabas:'¿CANTIDAD?' };
+  const pintar = () => {
+    s.querySelector('#pkT').textContent = TIT[est.obj];
+    s.querySelector('#pkV').textContent = est.valor || '0';
+    s.querySelector('#pkU').textContent = est.obj === 'jabas' ? 'jabas' : 'kg';
+    s.querySelector('#pkS').textContent = est.obj === 'jabas' ? 'Las jabas del rótulo fueron corregidas a mano' : est.obj === 'tara' ? (est.valor && est.nuevo ? 'Último usado · toca un número para cambiar' : 'Escribe el peso') : 'Corrige el peso y vuelve a tocar BRUTO';
+    s.querySelector('#pkB').textContent = est.bruto ? ekFmtKg(est.bruto) : '✎';
+    s.querySelector('#pkJ').innerHTML = `${esc([d.lote, d.variedad].filter(Boolean).join(' · '))}${d.lote || d.variedad ? ' · ' : ''}<u>${p.jabasMano != null ? p.jabasMano + ' jabas (corregidas)' : d.jabas != null ? d.jabas + ' jabas' : '¿jabas?'}</u> ✎`;
+    s.querySelector('#pkOk').innerHTML = est.obj === 'jabas' ? 'Siguiente: parihuela' : est.obj === 'bruto' ? 'Listo' : `${ico('check', 'ico-sm')}Guardar y siguiente pallet`;
+    s.querySelector('.pk-vis').classList.toggle('j', est.obj === 'jabas');
+  };
+  s.querySelector('.pk-tec').onclick = e => {
+    const b = e.target.closest('[data-k]'); if (!b) return; ekVibrar();
+    let v = est.nuevo ? '' : String(est.valor || ''); est.nuevo = false;
+    const k = b.dataset.k;
+    if (k === 'x') v = v.slice(0, -1);
+    else if (k === '.') { if (est.obj !== 'jabas' && !v.includes('.')) v = (v || '0') + '.'; }
+    else if (/\.\d$/.test(v)) { /* 1 decimal */ } else if (v.replace('.', '').length < (est.obj === 'jabas' ? 3 : 5)) v += k;
+    est.valor = v; pintar();
+  };
+  s.querySelector('#pkBruto').onclick = () => {
+    if (est.obj !== 'bruto') { est.volver = est.obj; est.guardado = est.valor; est.obj = 'bruto'; est.valor = est.bruto; est.nuevo = true; }
+    else { est.bruto = est.valor; est.obj = est.volver || 'tara'; est.valor = est.guardado; est.nuevo = false; }
+    pintar();
+  };
+  s.querySelector('#pkJ').onclick = () => { if (est.obj === 'jabas') return; est.volver = est.obj; est.guardado = est.valor; est.obj = 'jabas'; est.valor = p.jabasMano != null ? String(p.jabasMano) : ''; est.nuevo = true; est.desdeJ = true; pintar(); };
+  s.querySelector('#pkOk').onclick = () => {
+    if (est.obj === 'bruto') { est.bruto = est.valor; est.obj = est.volver || 'tara'; est.valor = est.guardado; est.nuevo = false; pintar(); return; }
+    if (est.obj === 'jabas') {
+      const n = parseInt(est.valor, 10); if (!(n > 0)) { ekToast('Escribe la cantidad de jabas'); return; }
+      p.jabasMano = n; ekVibrar();
+      if (est.desdeJ) { est.obj = est.volver || 'tara'; est.valor = est.guardado; est.nuevo = false; } else { est.obj = 'tara'; est.valor = ultTara; est.nuevo = true; }
+      pintar(); return;
+    }
+    const t = parseFloat(est.valor); C.tara = isNaN(t) ? '' : t; EK.state.pzTara = C.tara; p.tara = C.tara;
+    const b = parseFloat(est.bruto); p.peso = isNaN(b) ? null : b;
+    ekCloseSheet(); ekCamGuardar(p);
+  };
+  pintar();
+}
+function ekCamGuardar(p){
+  const C = EKCAM.s; if (C && C.cur === p) C.cur = null;
+  delete p.abierto; delete p.jabMod; delete p.jabSug;
+  if (p.tara === '' || p.tara == null) p.tara = C ? C.tara : '';
+  if (p.leyendo) { const r0 = ekRec((p.ri || [])[0]); if (r0) { (r0.pzSin || (r0.pzSin = [])).push(p); ekSave(); } }
+  else if (p.jabasMano != null) ekPzReemplazar(p);
+  else ekPzUbicar(p);
+  try { navigator.vibrate && navigator.vibrate(40); } catch (e) {}
+  if (C && EKCAM.s === C) {
+    const d = p.d || {}; C.ultRot = d.correlativo ? { corr:d.correlativo, n:d.n } : null;
+    ekCamPaso('rot'); if (p.jabasMano == null) ekToast(`Pallet guardado · ${ekPzTexto(p)}`);
+  }
+}
+/* Jabas corregidas a mano: "¿Reemplazar por 67?" → se toca la fila del pallet que viene partido */
+function ekPzGrupoDe(p){
+  const recs = (p.ri || []).map(ekRec).filter(Boolean), d = p.d || {}, kc = ekClaveCorr(d.correlativo), kl = ekLoteKey(d.lote), grupos = [];
+  recs.forEach(r => r.guias.forEach(g => { const rows = ekFilasPeso(g); pfHojaGrupos(rows).forEach(gr => {
+    const f0 = gr.filas[0] || {}, l = g.lotes[gr.li] || {};
+    grupos.push({ r, g, rows, gr, l, cor:ekClaveCorr(f0.correlativoCode || (gr.li != null ? ekBigCode(g, gr.li) : '')), lote:ekLoteKey(l.lote || f0.campo) });
+  }); }));
+  return (kc && grupos.find(z => z.cor === kc)) || (kl && grupos.filter(z => z.lote === kl).length === 1 && grupos.find(z => z.lote === kl)) || null;
+}
+function ekPzReemplazar(p){
+  const dst = ekPzGrupoDe(p); if (!dst) { ekPzUbicar(p); return; }
+  ekPzSoltar(p.id); const r0 = ekRec(p.ri[0]); p.sin = 1; (r0.pzSin || (r0.pzSin = [])).push(p); ekSave();   // queda guardado mientras eliges
+  const filas = dst.gr.filas.filter(f => !(f.groupEnd && pfFilaVacia(f) && dst.gr.filas.length > 1));
+  const d = p.d || {}, jm = p.jabasMano;
+  const lib = f => !f.pz && !parseFloat(f.pesoBruto);
+  const sug = filas.find(f => lib(f) && f.pzDe && +f.jabas === jm) || filas.find(f => lib(f) && f.pzDe)
+    || ((d.n >= 1 && filas[d.n - 1] && lib(filas[d.n - 1])) ? filas[d.n - 1] : null)
+    || filas.find(f => lib(f) && +f.jabas === jm) || filas.find(f => lib(f) && (parseInt(f.jabas, 10) || 0) > jm);
+  const s = ekSheet(`<div class="sh"><div><h3>¿Reemplazar por ${jm}?</h3><p>${esc(dst.l.lote || '')} · toca el pallet que viene partido</p></div><button class="ibtn" id="rpX" aria-label="Cerrar">${ico('x')}</button></div>
+    <div class="rp-l" style="--lc:${ekLoteColor(dst.l.lote)}">${filas.map((f, i) => { const pes = parseFloat(f.pesoBruto); return `<button class="rp-f ${f === sug ? 'sug' : ''} ${pes ? 'pes' : ''}" data-i="${i}"><b>${esc(f.jabas || '—')}</b><small>jabas</small><span>${pes ? ekFmtKg(pes) + ' kg' : 'sin pesar'}</span>${f.pzDe ? '<em>partido</em>' : ''}</button>`; }).join('')}</div>
+    <button class="k-btn rp-nuevo" id="rpN">${ico('plus', 'ico-sm')}Es un pallet aparte (fila nueva)</button>`);
+  s.querySelector('#rpX').onclick = () => { ekCloseSheet(); ekToast('El pallet quedó en "Sin ubicar"'); if ($id('peso')) ekRenderPeso(); };
+  s.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { ekCloseSheet(); ekPzPartir(p, dst, filas[+b.dataset.i]); });
+  s.querySelector('#rpN').onclick = () => {
+    ekCloseSheet(); ekPzSoltar(p.id); delete p.sin;
+    const ult = filas[filas.length - 1], f = { lote:'', campo:'', codigo:'', clp:'', pesoBruto:p.peso != null ? String(p.peso) : '', pesoPalet:p.tara !== '' && p.tara != null ? String(p.tara) : '', jabas:String(jm), obs:'', pz:p };
+    dst.rows.splice(dst.rows.indexOf(ult) + 1, 0, f); ekRegroup(dst.rows, dst.g); dst.g.hojaPesoOverride = dst.rows; ekSave(); ekPzAviso(p);
+  };
+}
+function ekPzPartir(p, dst, T){
+  ekPzSoltar(p.id); delete p.sin;
+  const rows = dst.rows, jm = p.jabasMano, nueva = () => ({ lote:'', campo:'', codigo:'', clp:'', pesoBruto:'', pesoPalet:'', jabas:'', obs:'' });
+  const base = T.pzDe ? (rows.find(f => f.pzSplit === T.pzDe) || T) : T;
+  if (base.jabOrig == null) base.jabOrig = parseInt(base.jabas, 10) || 0;
+  if (!base.pzSplit) base.pzSplit = uid();
+  const cadena = () => rows.filter(f => f === base || f.pzDe === base.pzSplit);
+  const libre = f => !f.pz && !parseFloat(f.pesoBruto);
+  let F = libre(T) ? T : cadena().find(libre);
+  if (!F) { const ch = cadena(); F = Object.assign(nueva(), { pzDe:base.pzSplit }); rows.splice(rows.indexOf(ch[ch.length - 1]) + 1, 0, F); }
+  F.jabas = String(jm);
+  if (p.peso != null) F.pesoBruto = String(p.peso);
+  if (p.tara !== '' && p.tara != null) F.pesoPalet = String(p.tara);
+  F.pz = p;
+  const lt = dst.l || {}; p.d = Object.assign({}, p.d || {}, { lote:(p.d && p.d.lote) || lt.lote || '', variedad:(p.d && p.d.variedad) || lt.variedad || '' });
+  const ch = cadena(), usado = ch.filter(f => !libre(f)).reduce((a, f) => a + (parseInt(f.jabas, 10) || 0), 0), rem = base.jabOrig - usado;
+  const libres = ch.filter(libre);
+  if (rem > 0) {
+    if (libres.length) { libres[0].jabas = String(rem); libres.slice(1).forEach(f => { if (f !== base) rows.splice(rows.indexOf(f), 1); }); }
+    else { const c2 = cadena(); rows.splice(rows.indexOf(c2[c2.length - 1]) + 1, 0, Object.assign(nueva(), { pzDe:base.pzSplit, jabas:String(rem) })); }
+  } else libres.forEach(f => { if (f !== base) rows.splice(rows.indexOf(f), 1); });
+  ekRegroup(rows, dst.g); dst.g.hojaPesoOverride = rows; ekSave(); ekPzAviso(p);
+  ekToast(rem > 0 ? `Faltarían ${rem}` : rem < 0 ? `Sobran ${-rem}` : 'Pallet completo');
+}
+/* Número de jabas TACHADO a mano: una raya oscura que cruza todas las cifras de "224 JABAS" */
+function ekTachado(img, it){
+  const t = String(it.text || '').replace(/\s+/g, ''), m = t.match(/^(\d{1,3})/); if (!m) return false;
+  const fw = Math.min(1, (m[1].length + .2) / t.length);
+  const x0 = Math.max(0, Math.round(it.x)), x1 = Math.min(img.width - 1, Math.round(it.x + it.w * fw)), y0 = Math.max(0, Math.round(it.y)), y1 = Math.min(img.height - 1, Math.round(it.y + it.h));
+  if (x1 - x0 < 8 || y1 - y0 < 6) return false;
+  const W = x1 - x0, D = img.data, gr = (x, y) => { const i = (y * img.width + x) * 4; return .299 * D[i] + .587 * D[i + 1] + .114 * D[i + 2]; };
+  let mn = 255, mx = 0; for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const g = gr(x, y); if (g < mn) mn = g; if (g > mx) mx = g; }
+  if (mx - mn < 40) return false;
+  const thr = (mn + mx) / 2, h = y1 - y0;
+  for (let y = Math.round(y0 + h * .2); y <= Math.round(y0 + h * .85); y++) {
+    let run = 0, best = 0; for (let x = x0; x <= x1; x++) { if (gr(x, y) < thr) { run++; if (run > best) best = run; } else run = 0; }
+    if (best / W > .82) return true;
+  }
+  return false;
 }
 
 /* ============================================================
