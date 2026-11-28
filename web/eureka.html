@@ -1144,6 +1144,22 @@ button.wft{background:var(--s2);border:1px solid var(--line2)}
 #ekcam .cargando i:nth-child(2){animation-delay:calc(150ms * var(--dur))}#ekcam .cargando i:nth-child(3){animation-delay:calc(300ms * var(--dur))}
 @keyframes pzCarga{0%,100%{background:var(--sup3);transform:scale(.85)}40%{background:var(--acento);transform:scale(1.1)}}
 #ekcam .cm-sh .cm-ring{stroke:var(--acento)}
+.cm-lista{position:relative;width:auto;min-width:46px;padding:0 12px;gap:6px;display:flex;align-items:center}
+.cm-lista b{font-family:var(--display);font-size:14px;font-weight:900}
+.cm-mini{width:64px;height:64px;padding:0;border-radius:16px;overflow:hidden;position:relative;background:rgba(20,20,20,.6);border:2px solid rgba(255,255,255,.25);transition:transform .15s,border-color .15s}
+.cm-mini.vacio{opacity:.35}
+.cm-mini img{width:100%;height:100%;object-fit:cover;display:block}
+.cm-mini .n{position:absolute;right:4px;top:4px;min-width:20px;height:20px;border-radius:10px;background:rgba(0,0,0,.8);font-size:11px;font-weight:800;display:grid;place-items:center;color:#fff}
+.cm-mini.borrar{border-color:#ff3b30;transform:scale(1.06)}
+.cm-mini.borrar::after{content:"✕";position:absolute;inset:0;display:grid;place-items:center;font-size:24px;font-weight:800;color:#fff;background:rgba(255,59,48,.7)}
+.cm-tira{display:flex;gap:6px;align-self:flex-start;margin-left:18px}
+.cm-tira:empty{display:none}
+.cm-tira .f{width:52px;height:52px;border-radius:10px;overflow:hidden;position:relative;padding:0;background:rgba(20,20,20,.6);border:2px solid transparent;transition:transform .15s,border-color .15s;animation:kPop .26s var(--k-ease)}
+.cm-tira .f img{width:100%;height:100%;object-fit:cover}
+.cm-tira .f b{position:absolute;inset:auto 0 0 0;font-size:9px;text-align:center;background:rgba(0,0,0,.7);color:#fff;white-space:nowrap;overflow:hidden}
+.cm-tira .f .x{display:none;position:absolute;inset:0;align-items:center;justify-content:center;font-style:normal;font-size:22px;font-weight:800;color:#fff;background:rgba(255,59,48,.75)}
+.cm-tira .f.borrar{border-color:#ff3b30;transform:scale(1.08)}
+.cm-tira .f.borrar .x{display:flex}
 #ekcam{z-index:35;background:#000;padding:0;color:#fff}
 #ekcam [hidden]{display:none!important}
 #ekcam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
@@ -6744,7 +6760,9 @@ async function ekPzLibs(){ for (const f of ['reglas', 'rotulo', 'balanza', 'coll
    Sus archivos (motor, núcleo y el idioma) se cargan desde ESTA página y se le pasan ya en memoria:
    así funciona igual en el WebView del teléfono (no depende de que el proceso del lector pueda leer el APK). */
 const EKOCR = (() => {
-  let W = null, listo = null, error = '', pend = 0, ms0 = 0; const activos = new Set();
+  let W = null, listo = null, error = '', pend = 0, ms0 = 0; const activos = new Set(), WS = [], libres = [], cola = [];
+  const tomar = () => libres.length ? Promise.resolve(libres.pop()) : new Promise(res => cola.push(res));
+  const soltar = w => { if (cola.length) cola.shift()(w); else libres.push(w); };
   const RE_CORR = /[A-Z0-9]{2}[0-9OIl]{2}[A-Z0-9]{2}[0-9OISB]{4}/;
   const tieneCorr = ls => ls.some(l => RE_CORR.test(String(l.text).toUpperCase().replace(/[^A-Z0-9]/g, '')));
   async function blobDe(url, tipo){ const r = await fetch(url); if (!r.ok) throw new Error('no se pudo leer ' + url + ' (' + r.status + ')'); return URL.createObjectURL(new Blob([await r.arrayBuffer()], { type:tipo })); }
@@ -6762,21 +6780,26 @@ const EKOCR = (() => {
         for (const f of ['tesseract-core-simd-lstm.wasm.js', 'tesseract-core-lstm.wasm.js']) {
           try {
             const cp = await blobDe('tess/' + f, 'application/javascript');
-            W = await Tesseract.createWorker('eng', 1, { workerPath:wk, corePath:cp + '#core.js', langPath:location.origin + '/tess', workerBlobURL:false, cacheMethod:'none', gzip:true });
-            core = f; break;
+            const op = { workerPath:wk, corePath:cp + '#core.js', langPath:location.origin + '/tess', workerBlobURL:false, cacheMethod:'none', gzip:true };
+            W = await Tesseract.createWorker('eng', 1, op);
+            core = op; break;
           } catch (e) { error = String((e && e.message) || e); W = null; }
         }
         if (!W) throw new Error(error || 'no arrancó');
         await W.setParameters({ tessedit_pageseg_mode:'11', preserve_interword_spaces:'1' });
-        ms0 = Date.now() - t0; error = ''; return true;
+        WS.push(W); libres.push(W);
+        ms0 = Date.now() - t0; error = '';
+        // un 2.º lector en paralelo (el teléfono tiene núcleos de sobra): en vivo y la foto no se esperan
+        (async () => { try { const W2 = await Tesseract.createWorker('eng', 1, core); await W2.setParameters({ tessedit_pageseg_mode:'11', preserve_interword_spaces:'1' }); WS.push(W2); soltar(W2); } catch (e) {} })();
+        return true;
       } catch (e) { error = String((e && e.message) || e); console.error('Lector de texto:', e); return false; }
     })();
     return listo;
   }
-  async function leerCanvas(src, g, k){
+  async function leerCanvas(w, src, g, k){
     let c = src;
     if (g) { c = document.createElement('canvas'); c.width = g === 180 ? src.width : src.height; c.height = g === 180 ? src.height : src.width; const x = c.getContext('2d'); x.translate(c.width / 2, c.height / 2); x.rotate(g * Math.PI / 180); x.drawImage(src, -src.width / 2, -src.height / 2); }
-    const r = await W.recognize(c, {}, { blocks:true, text:false });
+    const r = await w.recognize(c, {}, { blocks:true, text:false });
     const out = [];
     ((r.data && r.data.blocks) || []).forEach(b => (b.paragraphs || []).forEach(p => (p.lines || []).forEach(l => {
       const t = String(l.text || '').replace(/\s+/g, ' ').trim(); if (!t || (l.confidence != null && l.confidence < 20)) return;
@@ -6790,19 +6813,20 @@ const EKOCR = (() => {
     const t0 = Date.now();
     try {
       if (!(await arrancar())) return { lineas:[], error };
+      var w = await tomar();
       const k = Math.min(1, (o.lado || 1600) / Math.max(img.width, img.height));
       const oc = document.createElement('canvas'); oc.width = img.width; oc.height = img.height; oc.getContext('2d').putImageData(img, 0, 0);
       let src = oc;
       if (k < 1) { src = document.createElement('canvas'); src.width = Math.max(1, Math.round(img.width * k)); src.height = Math.max(1, Math.round(img.height * k)); src.getContext('2d').drawImage(oc, 0, 0, src.width, src.height); }
-      let mejor = await leerCanvas(src, 0, k);
+      let mejor = await leerCanvas(w, src, 0, k);
       if (!o.rapido && !tieneCorr(mejor)) {
-        for (const g of [90, 270, 180]) { const r2 = await leerCanvas(src, g, k); if (tieneCorr(r2)) { mejor = r2; break; } if (r2.length > mejor.length * 1.5) mejor = r2; }
+        for (const g of [90, 270, 180]) { const r2 = await leerCanvas(w, src, g, k); if (tieneCorr(r2)) { mejor = r2; break; } if (r2.length > mejor.length * 1.5) mejor = r2; }
       }
       return { lineas:mejor, ms:Date.now() - t0 };
     } catch (e) { return { lineas:[], error:String((e && e.message) || e) }; }
-    finally { pend--; }
+    finally { pend--; if (w) soltar(w); }
   }
-  return { arrancar, activos, leer, ocupado:() => pend > 0, estado:() => ({ listo:!!W, error, ms:ms0 }) };
+  return { arrancar, activos, leer, ocupado:() => WS.length ? libres.length === 0 : pend > 0, estado:() => ({ listo:!!W, error, ms:ms0 }) };
 })();
 async function ekPzBlobImg(key, L){
   const b = await EKDB.get('files', key); if (!b) return null;
@@ -7227,7 +7251,9 @@ async function ekCamIniciar(C){
     if (cap.zoom && cap.zoom.max > 1) {
       const zs = [1, 2, 3, 5, 10].filter(z => z >= (cap.zoom.min || 1) && z <= cap.zoom.max);
       const z = $id('cmZ'); z.innerHTML = zs.map(n => `<button data-z="${n}" class="${n === 1 ? 'on' : ''}">${n}×</button>`).join('');
-      z.querySelectorAll('[data-z]').forEach(b => b.onclick = async () => { try { await C.track.applyConstraints({ advanced:[{ zoom:+b.dataset.z }] }); } catch (e) {} z.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); ekVibrar(); });
+      C.zMax = cap.zoom.max; C.zMin = cap.zoom.min || 1;
+      z.querySelectorAll('[data-z]').forEach(b => b.onclick = () => { ekCamZoom(+b.dataset.z); ekVibrar(); });
+      if (C.paso === 'bal') ekCamZoom(ekCamZoomBal());
     }
     C.vivo = setInterval(() => ekCamVivo(C), 140);
   } catch (e) {
@@ -7472,13 +7498,13 @@ async function ekCam(ids, dest){
   const C = EKCAM.s = { ids, dest:dest || null, paso:dest ? dest.tipo : 'rot', cur:null, est:null, tara:EK.state.pzTara != null ? EK.state.pzTara : '', vivo:null, auto:ekPref('pzAuto', true), movs:[], nits:[] };
   const cl = dest ? (dest.tipo === 'bal' ? 'Repetir balanza' : 'Repetir rótulo') : '';
   ekOpen('ekcam', `<video id="cmV" playsinline muted autoplay></video><div class="cm-flash" id="cmFl"></div>
-    <div class="cm-top"><div class="cm-l"><button class="cm-ib" id="cmGal" aria-label="Elegir foto">${ico('gal')}</button><button class="cm-ib" id="cmTorch" aria-label="Linterna" hidden>${ico('flash')}</button></div>
+    <div class="cm-top"><div class="cm-l">${dest ? '' : `<button class="cm-ib cm-lista" id="cmHoja" aria-label="Hoja de peso">${ico('list')}<b id="cmCnt">0</b></button>`}<button class="cm-ib" id="cmGal" aria-label="Elegir foto">${ico('gal')}</button></div>
       <div class="cm-paso">${dest ? `<b>${cl}</b>` : `<b id="cmN">Pallet 1</b><span class="cm-steps"><i id="cmS1">Rótulo</i><i id="cmS2">Balanza</i></span>`}</div>
       <div class="cm-r"><button class="cm-ib" id="cmX" aria-label="Cerrar">${ico('x')}</button></div></div>
     <div class="cm-frame rot" id="cmFr"><i></i><i></i><i></i><i></i><span class="cm-scan"></span></div><div id="capaAR"><svg id="arSvg"><g id="arRot" class="ar"><path d=""/></g><g id="arBal" class="ar"><path d=""/></g></svg><div class="etq" id="etqRot"></div><div class="etq" id="etqBal"></div></div>
     <div class="cm-hint" id="cmH"></div>
-    <div class="cm-low"><button class="cm-ult" id="cmUlt" hidden></button><div class="cm-zrow"><button class="cm-autob ${C.auto ? 'on' : ''}" id="cmAuto">${ico('auto', 'ico-sm')}<span>Auto</span></button><div class="cm-zoom" id="cmZ"></div></div></div>
-    <div class="cm-bot">${dest ? '<span class="cm-sp"></span>' : `<button class="cm-hoja" id="cmHoja"><b id="cmCnt">0/0</b><small>Hoja</small></button>`}
+    <div class="cm-low"><button class="cm-ult" id="cmUlt" hidden></button><div class="cm-tira" id="cmTira"></div><div class="cm-zrow"><button class="cm-ib" id="cmTorch" aria-label="Linterna" hidden>${ico('flash')}</button><div class="cm-zoom" id="cmZ"></div><button class="cm-autob ${C.auto ? 'on' : ''}" id="cmAuto">${ico('auto', 'ico-sm')}<span>Auto</span></button></div></div>
+    <div class="cm-bot"><button class="cm-mini" id="cmMini" aria-label="Fotos del pallet en curso"></button>
       <button class="cm-sh" id="cmSh" aria-label="Tomar foto"><svg viewBox="0 0 80 80"><circle class="cm-ring" cx="40" cy="40" r="37"/></svg><i></i></button>
       ${dest ? '<span class="cm-sp"></span>' : `<button class="cm-ok" id="cmOk" aria-label="Listo: parihuela" disabled>${ico('ok')}</button>`}</div>
     <div class="cm-err" id="cmErr" hidden></div><input type="file" id="cmFile" accept="image/*" hidden>`, { up:true });
@@ -7499,6 +7525,8 @@ async function ekCam(ids, dest){
   $id('cmUlt').onclick = () => { if (EKCAM.s && EKCAM.s.ultId) ekPzSheet(EKCAM.s.ultId); };
   const s1 = $id('cmS1'); if (s1) s1.onclick = () => { const C2 = EKCAM.s; if (C2 && C2.paso !== 'rot' && C2.cur) { if (C2.cur.bal) return; ekPzBorrarFotos(C2.cur.id); C2.cur = null; ekCamPaso('rot'); } };
   const s2 = $id('cmS2'); if (s2) s2.onclick = () => { const C2 = EKCAM.s; if (C2 && C2.paso === 'fin' && C2.cur) ekCamPaso('bal'); };
+  $id('cmMini').onclick = () => { const f = ekCamFotos(EKCAM.s); if (f.length) ekCamTocarFoto(f[f.length - 1].k); };
+  $id('cmTira').onclick = e => { const b = e.target.closest('[data-tf]'); if (b) ekCamTocarFoto(b.dataset.tf); };
   ekCamPaso(C.paso);
   try { await ekPzLibs(); C.est = PFBalanza.crearEstabilizador(3); } catch (e) { ekCamError('No se pudieron cargar los lectores.'); }
   ekCamIniciar(C);
@@ -7515,7 +7543,9 @@ function ekCamPaso(paso){
   C.vr = null; C.vivoRot = null; C.rotListo = null; C.rotClave = ''; C.rotT = 0; C.vivoPeso = null; C.balT = 0; C.balVistoT = 0; C.autoDesde = 0; C.zona = null; C.movs = []; C.nits = []; clearTimeout(C.autoT); C.autoT = null; C.hintFijo = false; ekArOcultar();
   const fr = $id('cmFr'); if (fr) { fr.classList.toggle('rot', paso === 'rot'); fr.classList.toggle('bal', paso === 'bal'); fr.classList.toggle('fin', paso === 'fin'); }
   const sh = $id('cmSh'); if (sh) { sh.classList.remove('auto'); sh.style.setProperty('--prog', 0); }
-  ekCamPintar();
+  // como el APK: rótulo a 1×, balanza con teleobjetivo (5×)
+  if (paso === 'rot') ekCamZoom(1); else if (paso === 'bal' && !(C.dest && C.dest.tipo === 'bal' && false)) ekCamZoom(ekCamZoomBal());
+  ekCamPintar(); ekCamTira();
 }
 function ekCamPintar(){
   const C = EKCAM.s; if (!C || !$id('ekcam')) return;
@@ -7600,8 +7630,8 @@ async function ekCamVivoRot(C){
   const R = (C.zona && Date.now() - C.zona.t < 2500) ? C.zona.R : ekCamRegion(v); if (!R) return;
   C.vrBusy = true;
   try {
-    const rc = ekRecorte(v, R, 820);
-    const m = await EKOCR.leer(rc.img, { rapido:true, lado:820 });
+    const rc = ekRecorte(v, R, 640);
+    const m = await EKOCR.leer(rc.img, { rapido:true, lado:640 });
     if (m.error) ekCamAviso('Lector de texto: ' + m.error); else { const av = $id('cmAviso'); if (av) av.remove(); }
     if (EKCAM.s !== C || C.paso !== 'rot' || C.ocupado) return;
     const ls = m.lineas || [], d = PFRotulo.leerRotulo(ls);
@@ -7649,7 +7679,7 @@ async function ekCamProcesar(c){
       else ekCamPaso('bal');
     } else {
       const p = C.cur; if (!p) { ekCamPaso('rot'); return; }
-      EKDB.set('files', p.id + ':bal', blob); p.bal = 1; p.focoB = focoB || null; delete p.balEnRot;
+      EKDB.set('files', p.id + ':bal', blob); p.bal = 1; p.miniB = mini; p.focoB = focoB || null; delete p.balEnRot;
       ekCamVolar(mini);
       if (bal && bal.ok) p.peso = bal.peso;
       else { p.peso = null; try { navigator.vibrate && navigator.vibrate([30, 60, 30]); } catch (e) {} }
@@ -7659,6 +7689,44 @@ async function ekCamProcesar(c){
 }
 // al salir de la cámara a medias: el pallet se guarda tal cual (sin parihuela)
 function ekCamCerrarPallet(){ const C = EKCAM.s; if (C && C.cur && C.cur.rot) ekCamGuardar(C.cur); }
+/* ---------- Zoom (como el APK: el rótulo a 1×, la balanza con el teleobjetivo) ---------- */
+function ekCamZoomBal(){ try { return +(localStorage.getItem('ek:pzZoomBal') || 5); } catch (e) { return 5; } }
+async function ekCamZoom(z){
+  const C = EKCAM.s; if (!C || !C.track || !C.zMax) return;
+  const v = Math.max(C.zMin || 1, Math.min(C.zMax, z)); C.zoom = v;
+  try { await C.track.applyConstraints({ advanced:[{ zoom:v }] }); } catch (e) {}
+  const zz = $id('cmZ'); if (zz) zz.querySelectorAll('[data-z]').forEach(b => b.classList.toggle('on', Math.abs(+b.dataset.z - v) < .01 || (+b.dataset.z === z && v !== z)));
+  if (C.paso === 'bal' && z !== 1) try { localStorage.setItem('ek:pzZoomBal', String(z)); } catch (e) {}
+}
+/* ---------- Fotos del pallet en curso: miniatura abajo a la izquierda y tira (2 toques = borrar) ---------- */
+function ekCamFotos(C){
+  if (!C || !C.cur) return [];
+  const p = C.cur, f = [];
+  if (p.rot) f.push({ k:'rot', mini:p.mini, t:p.balEnRot ? 'Rótulo + balanza' : 'Rótulo' });
+  if (p.bal) f.push({ k:'bal', mini:p.miniB || p.mini, t:'Balanza' });
+  return f;
+}
+function ekCamTira(){
+  const C = EKCAM.s, ti = $id('cmTira'), mi = $id('cmMini'); if (!C || !ti) return;
+  const f = ekCamFotos(C), arm = C.arm && Date.now() - C.arm.t < 3000 ? C.arm.k : null;
+  ti.innerHTML = f.map(x => `<button class="f ${arm === x.k ? 'borrar' : ''}" data-tf="${x.k}" aria-label="${x.t}: toca dos veces para borrar">${x.mini ? `<img src="${x.mini}" alt="">` : ''}<b>${x.t}</b><i class="x">✕</i></button>`).join('');
+  const u = f[f.length - 1];
+  if (mi) { mi.innerHTML = u && u.mini ? `<img src="${u.mini}" alt="Última foto"><span class="n">${f.length}</span>` : ''; mi.classList.toggle('borrar', !!(u && arm === u.k)); mi.classList.toggle('vacio', !u); }
+}
+function ekCamTocarFoto(k){
+  const C = EKCAM.s; if (!C || !C.cur) return;
+  if (!(C.arm && C.arm.k === k && Date.now() - C.arm.t < 3000)) {
+    C.arm = { k, t:Date.now() }; try { navigator.vibrate && navigator.vibrate(12); } catch (e) {}
+    clearTimeout(C.armT); C.armT = setTimeout(() => { if (EKCAM.s === C) { C.arm = null; ekCamTira(); } }, 3000);
+    ekCamTira(); return;
+  }
+  C.arm = null; clearTimeout(C.armT);
+  const p = C.cur;
+  try { navigator.vibrate && navigator.vibrate(25); } catch (e) {}
+  if (k === 'rot') { ekPzBorrarFotos(p.id); C.cur = null; ekCamPaso('rot'); }
+  else { EKDB.del('files', p.id + ':bal'); p.bal = 0; delete p.miniB; p.peso = null; delete p.focoB; ekCamPaso('bal'); }
+  ekToast('Foto borrada');
+}
 
 /* ✓ → teclado propio (como el APK): ¿Cantidad? si el rótulo fue corregido a mano, luego la parihuela */
 async function ekCamListo(){
@@ -8010,8 +8078,8 @@ async function ekCamVivoRot(C){
   const R = (C.zona && Date.now() - C.zona.t < 2500) ? C.zona.R : ekCamRegion(v); if (!R) return;
   C.vrBusy = true;
   try {
-    const rc = ekRecorte(v, R, 820);
-    const m = await EKOCR.leer(rc.img, { rapido:true, lado:820 });
+    const rc = ekRecorte(v, R, 640);
+    const m = await EKOCR.leer(rc.img, { rapido:true, lado:640 });
     if (m.error) ekCamAviso('Lector de texto: ' + m.error); else { const av = $id('cmAviso'); if (av) av.remove(); }
     if (EKCAM.s !== C || C.paso !== 'rot' || C.ocupado) return;
     const ahora = Date.now(), o = { w:v.videoWidth, h:v.videoHeight };
@@ -8041,6 +8109,46 @@ async function ekCamVivoRot(C){
     } else if (yaTomado || ahora - (C.rotT || 0) > 700) PZAR.ocultarAR('arRot');
   } catch (e) { console.error(e); }
   finally { C.vrBusy = false; }
+}
+
+/* =====================================================================
+   EUREKA 10.9 — nítido/quieto y captura automática con los números del APK
+   ===================================================================== */
+IC.list = '<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>';
+// varianza del Laplaciano en 320 px (igual que el APK) para saber si el cuadro está nítido y el teléfono quieto
+function ekCamQuieto(C, v){
+  const W = 320, H = Math.max(1, Math.round(W * v.videoHeight / v.videoWidth));
+  const c = C._qc || (C._qc = document.createElement('canvas')); if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
+  const x = c.getContext('2d', { willReadFrequently:true }); x.drawImage(v, 0, 0, W, H);
+  const d = x.getImageData(0, 0, W, H).data, g = new Float32Array(W * H);
+  for (let i = 0; i < W * H; i++) g[i] = .299 * d[i * 4] + .587 * d[i * 4 + 1] + .114 * d[i * 4 + 2];
+  let s = 0, s2 = 0, n = 0;
+  for (let yy = 1; yy < H - 1; yy++) for (let xx = 1; xx < W - 1; xx++) { const i = yy * W + xx, l = 4 * g[i] - g[i - 1] - g[i + 1] - g[i - W] - g[i + W]; s += l; s2 += l * l; n++; }
+  const nit = n ? s2 / n - (s / n) ** 2 : 0, t = Date.now();
+  C.nits = (C.nits || []).filter(z => t - z[0] < 3000); C.nits.push([t, nit]);
+  const ns = C.nits.map(z => z[1]), maxN = Math.max(0, ...ns), ult = ns.slice(-3);
+  C.quieto = ult.length >= 3 && Math.min(...ult) >= .8 * Math.max(...ult);       // los últimos 3 cuadros se parecen: quieto
+  C.nitida = ult.length >= 3 && ult[ult.length - 1] >= .85 * maxN && ult[ult.length - 1] >= 120;
+  return C.quieto && C.nitida;
+}
+/* Captura automática: apenas se ve el rótulo con la imagen nítida y quieta (lo demás se lee en segundo plano);
+   balanza: 3 lecturas iguales */
+function ekCamAutoCaptura(C, ahora){
+  if (!C.auto || C.ocupado || ahora < (C.bloqueo || 0)) { C.autoDesde = 0; return ekCamAnillo(0); }
+  const nitida = C.quieto && C.nitida;
+  let espera = 0;
+  if (C.paso === 'rot') {
+    const leido = C.rotListo && ahora - C.rotT < 900, visto = C.vivoRot && ahora - C.vivoRot.t < 1500;
+    if (nitida && (leido || visto)) espera = leido ? 150 : 300;
+  } else if (C.paso === 'bal') {
+    if (C.vivoPeso != null && ahora - (C.balT || 0) < 900) espera = 150;
+    else if (nitida && ahora - (C.balVistoT || 0) < 500) espera = 1100;
+  }
+  if (!espera) { C.autoDesde = 0; return ekCamAnillo(0); }
+  if (!C.autoDesde) C.autoDesde = ahora;
+  const prog = Math.min(1, (ahora - C.autoDesde) / espera);
+  ekCamAnillo(prog);
+  if (prog >= 1) { C.autoDesde = 0; C.bloqueo = ahora + 1200; ekCamAnillo(0); ekCamDisparar(); }
 }
 
 /* ============================================================
