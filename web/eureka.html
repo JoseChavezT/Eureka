@@ -1040,6 +1040,16 @@ button.wft{background:var(--s2);border:1px solid var(--line2)}
 .pz-l small{font-family:var(--mono);font-size:11px;color:var(--mut)}
 .pz-del{width:100%;margin-top:12px}
 /* cámara */
+.ps-foot{gap:8px}.ps-foot .btn{flex:1;min-width:0;padding-left:8px;padding-right:8px}
+.ps-foot .ps-wa{color:#25d366}.ps-foot .ps-wa[disabled]{opacity:.35;color:var(--mut)}
+.pw-prev{display:grid;place-items:center;min-height:120px;margin:4px 0 12px;border-radius:18px;overflow:hidden;background:#000;border:1px solid var(--line2)}
+.pw-prev img{width:100%;display:block}
+.pw-sw{margin-bottom:12px}
+.pw-gs{display:flex;flex-direction:column;gap:8px}
+.pw-gs .k-btn{justify-content:flex-start;height:54px}
+.pw-gs .k-btn span{flex:1;text-align:left}
+.pw-gs .k-btn b{font-family:var(--display);font-size:18px;opacity:.75}
+.pw-prog{text-align:center;color:var(--mut);font-size:13px;min-height:1.4em;margin-top:10px}
 #ekcam{z-index:35;background:#000;padding:0;color:#fff}
 #ekcam [hidden]{display:none!important}
 #ekcam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
@@ -6629,7 +6639,7 @@ function ekCargarJS(src){
     const s = document.createElement('script'); s.src = src; s.dataset.src = src; s.onload = ok; s.onerror = () => no(new Error('No se pudo cargar ' + src)); document.head.appendChild(s);
   });
 }
-async function ekPzLibs(){ for (const f of ['reglas', 'rotulo', 'balanza']) await ekCargarJS(`pesaje/core/${f}.js`); }
+async function ekPzLibs(){ for (const f of ['reglas', 'rotulo', 'balanza', 'collage']) await ekCargarJS(`pesaje/core/${f}.js`); }
 /* Lector de texto (Tesseract, sin internet) en segundo plano */
 const EKOCR = (() => {
   let w = null, listo = null, n = 0; const pend = new Map(); const activos = new Set();
@@ -6737,9 +6747,10 @@ async function ekPzReleer(p){
 }
 async function ekPzLeer(p, img){
   EKOCR.activos.add(p.id);
-  let d = {};
-  try { const m = await EKOCR.leer(img); d = PFRotulo.leerRotulo(m.lineas || []); try { PFRotulo.segunCodigo(d, EK.state.master || []); } catch (e) {} } catch (e) { console.error(e); }
+  let d = {}, m = {};
+  try { m = await EKOCR.leer(img); d = PFRotulo.leerRotulo(m.lineas || []); try { PFRotulo.segunCodigo(d, EK.state.master || []); } catch (e) {} } catch (e) { console.error(e); }
   EKOCR.activos.delete(p.id);
+  try { const f = ekPzFocoRot(m.lineas || [], img); if (f) { p.focoR = f.foco; p.giro = f.giro; } } catch (e) {}
   p.d = { correlativo:d.correlativo || '', lote:d.lote || '', n:d.n, total:d.total, jabas:d.jabas, variedad:d.variedad || '', guia:d.guia || '' };
   p.leyendo = false;
   if (!p.abierto) ekPzUbicar(p); else ekCamPintar();
@@ -6796,7 +6807,7 @@ function ekRenderPeso(){
     <div class="wsum"><div><span>Pesados</span><b class="num">${hechos}/${tot}</b></div><div><span>Neto</span><b class="num">${neto.toLocaleString('es-PE', { maximumFractionDigits:1 })}</b></div><div><span>Kg/jaba</span><b class="num">${jabN && neto ? (neto / jabN).toFixed(2) : '—'}</b></div></div>
     <div class="wprog"><i style="width:${tot ? Math.round(hechos / tot * 100) : 0}%"></i></div>
     <div class="body" id="psBody">${sinH}${bloques}</div>
-    <div class="footbar"><button class="btn" id="psXls">${ico('download', 'ico-sm')}Excel</button><button class="btn white" id="psHoja">${ico('sheet', 'ico-sm')}Hoja de peso</button></div>`);
+    <div class="footbar ps-foot"><button class="btn" id="psXls">${ico('download', 'ico-sm')}Excel</button><button class="btn ps-wa" id="psFotos" ${ekPzTodos(recs).some(x => !x.sin) ? '' : 'disabled'}>${ico('share', 'ico-sm')}Fotos</button><button class="btn white" id="psHoja">${ico('sheet', 'ico-sm')}Hoja</button></div>`);
   const gDe = c => { const [ri, gi] = String(c.dataset.g).split('.'); return recs[+ri].guias[+gi]; };
   $id('psBack').onclick = () => { ekClose('peso'); ekRender(); };
   el.querySelectorAll('.wcard input').forEach(inp => inp.addEventListener('change', () => {
@@ -6824,9 +6835,103 @@ function ekRenderPeso(){
   $id('psHoja').onclick = () => ekHojaSheet(recs);
   $id('psXls').onclick = () => ekExcelPeso(recs.length === 1 ? r0 : Object.assign({}, r0, { guias:todas.map(t => t.g) }));
   $id('psCam').onclick = () => ekCam(recs.map(r => r.id));
+  $id('psFotos').onclick = () => ekPzEnviarSheet(recs);
   if (flash) { const c = el.querySelector('.wcard.pzflash'); if (c) { const b2 = $id('psBody'), rc = c.getBoundingClientRect(), rb = b2.getBoundingClientRect(); if (rc.bottom > rb.bottom - 90 || rc.top < rb.top) b2.scrollBy({ top:rc.top - rb.top - rb.height / 3, behavior:'smooth' }); } }
 }
 function ekPzBorrarFotos(id){ ['rot', 'bal'].forEach(k => EKDB.del('files', id + ':' + k)); }
+
+/* ---------- Fotos al WhatsApp (igual que el APK de Pesaje: 1 imagen por pallet) ---------- */
+IC.share = '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/>';
+// recuadro del rótulo (en fracciones de la foto ya derecha) a partir de las líneas que leyó el lector de texto
+function ekPzFocoRot(lineas, img){
+  if (!lineas.length || !window.PFRotulo) return null;
+  const corr = PFRotulo.buscarCorrelativo(lineas); if (!corr || !corr.item.h) return null;
+  const c = corr.item, cx = c.x + c.w / 2, cy = c.y + c.h / 2, g = c.giro || 0;
+  const its = lineas.filter(it => (it.giro || 0) === g && it.h >= c.h * 0.33 && Math.abs(it.x + it.w / 2 - cx) <= c.w * 1.5 && it.y + it.h / 2 >= cy - c.h * 4.5 && it.y + it.h / 2 <= cy + c.h * 9);
+  const x0 = Math.min(...its.map(i => i.x)) - c.h * .7, y0 = Math.min(...its.map(i => i.y)) - c.h * .7;
+  const x1 = Math.max(...its.map(i => i.x + i.w)) + c.h * .7, y1 = Math.max(...its.map(i => i.y + i.h)) + c.h * .7;
+  const W = g % 180 ? img.height : img.width, H = g % 180 ? img.width : img.height;
+  const cl = v => Math.max(0, Math.min(1, v));
+  const fx = cl(x0 / W), fy = cl(y0 / H);
+  return { giro:g, foco:{ x:fx, y:fy, w:cl(x1 / W) - fx, h:cl(y1 / H) - fy } };
+}
+// recuadro de la balanza (como el APK: el display con su marco alrededor)
+function ekPzFocoBal(b, img){
+  if (!b || !b.caja) return null;
+  const k = b.caja, cl = v => Math.max(0, Math.min(1, v));
+  const x = cl((k.x - k.w * .6) / img.width), y = cl((k.y - k.h * 1.2) / img.height);
+  return { x, y, w:Math.min(1 - x, k.w * 2.2 / img.width), h:Math.min(1 - y, k.h * 3.4 / img.height) };
+}
+const EK_PZ_PROV = { FF:'ff', DB:'db', POB:'pob', SRX:'srx', VA:'va', AF:'af' };
+// pallets con fotos, en el orden de la hoja, con sus datos completos (lo leído + lo de la hoja)
+function ekPzParaEnviar(recs){
+  const out = [];
+  recs.forEach(r => r.guias.forEach(g => {
+    const rows = getHojaRows(g);
+    pfHojaGrupos(rows).forEach(gr => {
+      const filas = gr.filas.filter(f => !(f.groupEnd && pfFilaVacia(f) && gr.filas.length > 1));
+      const lt = g.lotes[gr.li] || {}, bc = gr.li != null ? ekBigCode(g, gr.li) : '';
+      const m = ekNL(bc).match(/^([A-Z]{2}\d{2}[A-Z]{2})(\d+)$/), corr = m ? m[1] + String(+m[2]).padStart(4, '0') : '';
+      filas.forEach((f, k) => {
+        if (!f.pz) return;
+        const p = f.pz, d = p.d || {};
+        out.push({ p, prov:EK_PZ_PROV[r.codigo] || '', peso:f.pesoBruto !== '' && f.pesoBruto != null ? +f.pesoBruto : p.peso, tara:f.pesoPalet !== '' && f.pesoPalet != null ? +f.pesoPalet : '', t:p.t,
+          rot:{ viaje:g.numeroViaje || '', correlativo:d.correlativo || corr, n:d.n || k + 1, total:d.total || filas.length, lote:lt.lote || d.lote || '', variedad:lt.variedad || d.variedad || '', jabas:+f.jabas || d.jabas || '', guia:g.numero_guia || '' } });
+      });
+    });
+  }));
+  return out;
+}
+async function ekPzCollage(x){
+  const p = x.p, urls = [];
+  const u = async k => { const b = await EKDB.get('files', p.id + ':' + k); if (!b) return null; const v = URL.createObjectURL(b); urls.push(v); return v; };
+  const rot = await u('rot'), bal = p.bal ? await u('bal') : (p.focoB || p.balEnRot ? rot : null);
+  const fotos = [rot || p.mini], focos = [p.focoR || null], giros = [p.giro || 0];
+  if (bal) { fotos.push(bal); focos.push(p.focoB || null); giros.push(0); }
+  try { return await PFCollage.collagePallet({ prov:x.prov, rot:x.rot, peso:x.peso, tara:x.tara, t:x.t, fotos, focos, giros }); }
+  finally { urls.forEach(v => URL.revokeObjectURL(v)); }
+}
+async function ekCompartirImagenes(archivos, texto, whatsapp){
+  const A = window.EurekaAndroid;
+  if (A && A.shareSend) {
+    A.shareClear();
+    for (const f of archivos) A.sharePrepare(f.nombre, f.dataUrl.split(',')[1]);
+    return A.shareSend(JSON.stringify(archivos.map(f => f.nombre)), texto || '', 'image/jpeg', !!whatsapp) === 'ok';
+  }
+  const files = archivos.map(f => { const b = atob(f.dataUrl.split(',')[1]), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new File([u], f.nombre, { type:'image/jpeg' }); });
+  try { if (navigator.canShare && navigator.canShare({ files })) { await navigator.share({ files, text:texto }); return true; } } catch (e) { if (e && e.name === 'AbortError') return false; }
+  files.forEach(f => { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); });
+  return true;
+}
+async function ekPzEnviarSheet(recs){
+  try { await ekPzLibs(); } catch (e) { ekAlert('No se pudo cargar el armador de fotos.'); return; }
+  ekUsarTurno(recs[0].turno);
+  const lista = ekPzParaEnviar(recs);
+  if (!lista.length) { ekAlert('Todavía no hay pallets con fotos en esta hoja.'); return; }
+  const grupos = PFCollage.gruposParaEnviar(lista);
+  let wa = ekPref('pzWhats', true);
+  const d = ekSheet(`<div class="sh"><div><h3>Fotos al WhatsApp</h3><p>Una imagen por pallet: rótulo y balanza juntos, con sus datos</p></div><button class="ibtn" id="pwX" aria-label="Cerrar">${ico('x')}</button></div>
+    <div class="pw-prev" id="pwPrev"><span class="ps-spin"></span></div>
+    <label class="tm-sw pw-sw"><span>Abrir WhatsApp directo</span><input type="checkbox" id="pwWa" ${wa ? 'checked' : ''}></label>
+    <div class="pw-gs">${grupos.map((g, i) => `<button class="k-btn ${i === 0 ? 'pri' : ''}" data-g="${i}">${ico('share', 'ico-sm')}<span>${esc(g.texto)}</span><b>${g.pallets.length}</b></button>`).join('')}</div>
+    <div class="pw-prog" id="pwProg"></div>`);
+  d.querySelector('#pwX').onclick = () => ekCloseSheet();
+  d.querySelector('#pwWa').onchange = e => { wa = e.target.checked; ekPrefSet('pzWhats', wa); };
+  ekPzCollage(lista[lista.length - 1]).then(u => { const pv = d.querySelector('#pwPrev'); if (pv) pv.innerHTML = `<img src="${u}" alt="Vista previa">`; }).catch(() => {});
+  d.querySelectorAll('[data-g]').forEach(b => b.onclick = async () => {
+    const g = grupos[+b.dataset.g], archivos = [], pr = d.querySelector('#pwProg');
+    d.querySelectorAll('[data-g]').forEach(x => x.disabled = true);
+    try {
+      for (let i = 0; i < g.pallets.length; i++) {
+        const x = g.pallets[i]; pr.textContent = `Preparando ${i + 1} de ${g.pallets.length}…`;
+        archivos.push({ nombre:`${String(i + 1).padStart(2, '0')} ${x.rot.correlativo || 'pallet'} ${x.rot.n || ''}.jpg`.replace(/\s+/g, ' '), dataUrl:await ekPzCollage(x) });
+      }
+      pr.textContent = '';
+      await ekCompartirImagenes(archivos, g.texto, wa);
+    } catch (e) { console.error(e); pr.textContent = 'No se pudieron preparar las fotos.'; }
+    finally { d.querySelectorAll('[data-g]').forEach(x => x.disabled = false); }
+  });
+}
 
 /* ---------- Fotos de un pallet: ver, repetir, cambiar de lote ---------- */
 async function ekPzSheet(id){
@@ -7002,12 +7107,13 @@ async function ekCamProcesar(c){
   try {
     const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .86));
     const mini = ekMini(c, 220);
-    let bal = null; try { bal = window.PFBalanza ? PFBalanza.leerBalanza(ekImgData(c, 1920)) : null; } catch (e) {}
+    let bal = null, focoB = null; try { const bi = ekImgData(c, 1920); bal = window.PFBalanza ? PFBalanza.leerBalanza(bi) : null; focoB = ekPzFocoBal(bal, bi); } catch (e) {}
     if (C.vivoPeso != null && !(bal && bal.ok)) bal = { ok:true, peso:C.vivoPeso };
     C.vivoPeso = null;
-    if (C.dest) return await ekCamRetoma(C, c, blob, mini, bal);
+    if (C.dest) return await ekCamRetoma(C, c, blob, mini, bal, focoB);
     if (C.paso === 'rot') {
       const p = C.cur = { id:'pz' + uid(), t:Date.now(), mini, d:null, leyendo:true, abierto:true, peso:null, tara:'', ri:C.ids.slice(), rot:1 };
+      if (focoB) p.focoB = focoB;
       await EKDB.set('files', p.id + ':rot', blob);
       ekCamVolar(mini);
       ekPzLeer(p, ekImgData(c, 1600));
@@ -7015,7 +7121,7 @@ async function ekCamProcesar(c){
       else ekCamPaso('bal');
     } else {
       const p = C.cur; if (!p) { ekCamPaso('rot'); return; }
-      await EKDB.set('files', p.id + ':bal', blob); p.bal = 1;
+      await EKDB.set('files', p.id + ':bal', blob); p.bal = 1; p.focoB = focoB || null;
       if (bal && bal.ok) { p.peso = bal.peso; ekCamCerrarPallet(); }
       else {
         const h = $id('cmH'); C.hintFijo = true; if (h) h.textContent = 'No se leyó el peso. Toma otra foto o sigue y escríbelo en la hoja.';
@@ -7035,19 +7141,20 @@ function ekCamCerrarPallet(){
   ekCamPaso('rot');
 }
 // Repetir una foto de un pallet que ya está en la hoja
-async function ekCamRetoma(C, c, blob, mini, bal){
+async function ekCamRetoma(C, c, blob, mini, bal, focoB){
   const x = ekPzBuscar(C.dest.id); if (!x) { ekClose('ekcam'); return; }
   const p = x.p;
   if (C.dest.tipo === 'bal') {
     if (!(bal && bal.ok)) { const h = $id('cmH'); C.hintFijo = true; if (h) h.textContent = 'No se leyó el peso. Toma otra foto.'; return; }
-    await EKDB.set('files', p.id + ':bal', blob); p.bal = 1; delete p.balEnRot;
+    await EKDB.set('files', p.id + ':bal', blob); p.bal = 1; delete p.balEnRot; p.focoB = focoB || null;
     const antes = p.peso; p.peso = bal.peso;
     if (x.fila && (!parseFloat(x.fila.pesoBruto) || String(x.fila.pesoBruto) === String(antes))) x.fila.pesoBruto = String(p.peso);
     ekSave(); ekClose('ekcam'); ekAvisoCentro(`Balanza: ${ekFmtKg(p.peso)} kg`);
     setTimeout(() => ekPzSheet(p.id), 400);
     return;
   }
-  await EKDB.set('files', p.id + ':rot', blob); p.mini = mini; p.leyendo = true;
+  await EKDB.set('files', p.id + ':rot', blob); p.mini = mini; p.leyendo = true; delete p.focoR; delete p.giro;
+  if (!p.bal) p.focoB = focoB || null;
   if (bal && bal.ok && p.peso == null) p.peso = bal.peso;
   if (!p.ri) p.ri = C.ids.slice();
   ekSave(); ekClose('ekcam');

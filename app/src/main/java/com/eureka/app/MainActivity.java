@@ -34,6 +34,9 @@ import android.webkit.WebViewClient;
 import android.widget.Toast;
 
 import java.io.ByteArrayInputStream;
+import java.util.ArrayList;
+import org.json.JSONArray;
+import android.content.ClipData;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
@@ -456,6 +459,64 @@ public class MainActivity extends Activity {
                 });
             } catch (Exception e) {
                 toast("No se pudo compartir");
+            }
+        }
+
+        /* Fotos del pesaje: se preparan una por una y se envían juntas (como el APK de Pesaje) */
+        @JavascriptInterface
+        public void shareClear() {
+            File[] fs = ShareProvider.dir(MainActivity.this).listFiles();
+            if (fs != null) for (File f : fs) if (f.getName().startsWith("pz_")) f.delete();
+        }
+
+        @JavascriptInterface
+        public String sharePrepare(String name, String base64) {
+            try {
+                name = "pz_" + name.replaceAll("[\\\\/:*?\"<>|]", "_");
+                FileOutputStream out = new FileOutputStream(new File(ShareProvider.dir(MainActivity.this), name));
+                out.write(Base64.decode(base64, Base64.DEFAULT));
+                out.close();
+                return "ok";
+            } catch (Exception e) {
+                return "error";
+            }
+        }
+
+        @JavascriptInterface
+        public String shareSend(String namesJson, final String text, final String mime, final boolean whatsapp) {
+            try {
+                JSONArray a = new JSONArray(namesJson);
+                final ArrayList<Uri> uris = new ArrayList<Uri>();
+                for (int k = 0; k < a.length(); k++) {
+                    String n = "pz_" + a.getString(k).replaceAll("[\\\\/:*?\"<>|]", "_");
+                    uris.add(Uri.parse("content://" + ShareProvider.AUTHORITY + "/" + Uri.encode(n)));
+                }
+                if (uris.isEmpty()) return "vacio";
+                runOnUiThread(new Runnable() {
+                    public void run() {
+                        Intent i = new Intent(uris.size() > 1 ? Intent.ACTION_SEND_MULTIPLE : Intent.ACTION_SEND);
+                        i.setType(mime == null || mime.isEmpty() ? "image/jpeg" : mime);
+                        if (uris.size() > 1) i.putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris);
+                        else i.putExtra(Intent.EXTRA_STREAM, uris.get(0));
+                        if (text != null && !text.isEmpty()) i.putExtra(Intent.EXTRA_TEXT, text);
+                        ClipData cd = ClipData.newRawUri("", uris.get(0));
+                        for (int k = 1; k < uris.size(); k++) cd.addItem(new ClipData.Item(uris.get(k)));
+                        i.setClipData(cd);
+                        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        if (whatsapp) {
+                            String[] pk = {"com.whatsapp", "com.whatsapp.w4b"};
+                            for (String p : pk) {
+                                try { Intent w = new Intent(i); w.setPackage(p); startActivity(w); return; }
+                                catch (ActivityNotFoundException e) { }
+                            }
+                        }
+                        try { startActivity(Intent.createChooser(i, "Enviar fotos")); }
+                        catch (Exception e) { toast("No se pudo compartir"); }
+                    }
+                });
+                return "ok";
+            } catch (Exception e) {
+                return "error";
             }
         }
 
