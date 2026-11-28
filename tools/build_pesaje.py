@@ -1,39 +1,21 @@
-"""Copia el Pesaje por fotos (del APK PalletFlow Pesaje, guardado en web/pesaje-original)
-a app/src/main/assets/pesaje con los cambios para usarlo dentro de EUREKA:
-- lector de texto Tesseract (ocr/ocr_worker.js, sin internet) en lugar de ML Kit
-- puente de descargas de EUREKA
-- botón "Pasar a la hoja de EUREKA" en la revisión (FIN)
+"""Saca del Pesaje por fotos (APK PalletFlow Pesaje, código en web/pesaje-original) solo los
+LECTORES que usa EUREKA, a app/src/main/assets/pesaje/core:
+- reglas.js  (tablas de PalletFlow: prefijos, variedades, códigos)
+- rotulo.js  (lee el rótulo a partir del texto que da el lector de texto)
+- balanza.js (lee el display verde de 7 segmentos de la balanza SMART A12)
+La cámara, la hoja y el diseño son de EUREKA (web/eureka.html, bloque "EUREKA 10").
+El lector de texto es Tesseract sin internet: assets/pesaje/ocr/ocr_worker.js + assets/tess/.
 Uso: python3 tools/build_pesaje.py
 """
 import shutil
-import sys
 from pathlib import Path
 
-SRC = Path('web/pesaje-original')
+SRC = Path('web/pesaje-original/core')
 DST = Path('app/src/main/assets/pesaje')
-ocr = (DST / 'ocr' / 'ocr_worker.js').read_text(encoding='utf-8') if (DST / 'ocr' / 'ocr_worker.js').exists() else None
-if DST.exists():
-    shutil.rmtree(DST)
-shutil.copytree(SRC, DST)
-if ocr:
-    (DST / 'ocr').mkdir(exist_ok=True)
-    (DST / 'ocr' / 'ocr_worker.js').write_text(ocr, encoding='utf-8')
-
-
-def rep(path, old, new):
-    p = DST / path
-    s = p.read_text(encoding='utf-8')
-    if s.count(old) != 1:
-        sys.exit(f'ERROR en {path}: {s.count(old)}x {old[:70]!r}')
-    p.write_text(s.replace(old, new), encoding='utf-8')
-
-
-rep('index.html', '<link rel="stylesheet" href="app/estilos.css">',
-    '<link rel="stylesheet" href="app/estilos.css">\n<script src="../android-bridge.js"></script>')
-rep('app/app.js', '''          <button class="boton acento" data-a="pdf">Hoja de peso (PDF)</button>''',
-    '''          ${window.parent !== window && window.parent.ekRecibirPesos ? '<button class="boton acento" data-a="eureka">Pasar a la hoja de EUREKA</button>' : ''}
-          <button class="boton ${window.parent !== window && window.parent.ekRecibirPesos ? '' : 'acento'}" data-a="pdf">Hoja de peso (PDF)</button>''')
-rep('app/app.js', '''        if (k === 'json') exportarJSON(v);''',
-    '''        if (k === 'json') exportarJSON(v);
-        if (k === 'eureka') { try { window.parent.ekRecibirPesos(window.PFHojaGuias.jsonParaPalletFlow(v.pallets)); } catch (er) { toast('No se pudo pasar a EUREKA: ' + er.message); } }''')
+for d in DST.iterdir():
+    if d.name != 'ocr':
+        shutil.rmtree(d) if d.is_dir() else d.unlink()
+(DST / 'core').mkdir()
+for f in ('reglas.js', 'rotulo.js', 'balanza.js'):
+    shutil.copy(SRC / f, DST / 'core' / f)
 print('ok ->', DST)
