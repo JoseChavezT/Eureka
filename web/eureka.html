@@ -6829,7 +6829,7 @@ const EKOCR = (() => {
   const RE_CORR = /[A-Z0-9]{2}[0-9OIl]{2}[A-Z0-9]{2}[0-9OISB]{4}/;
   const tieneCorr = ls => ls.some(l => RE_CORR.test(String(l.text).toUpperCase().replace(/[^A-Z0-9]/g, '')));
   async function blobDe(url, tipo){ const r = await fetch(url); if (!r.ok) throw new Error('no se pudo leer ' + url + ' (' + r.status + ')'); return URL.createObjectURL(new Blob([await r.arrayBuffer()], { type:tipo })); }
-  function arrancar(){
+  function arrancarTess(){
     if (listo) return listo;
     listo = (async () => {
       const t0 = Date.now();
@@ -6871,11 +6871,11 @@ const EKOCR = (() => {
     })));
     return out;
   }
-  async function leer(img, o){
+  async function leerTess(img, o){
     o = o || {}; pend++;
     const t0 = Date.now();
     try {
-      if (!(await arrancar())) return { lineas:[], error };
+      if (!(await arrancarTess())) return { lineas:[], error };
       var w = await tomar();
       const k = Math.min(1, (o.lado || 1600) / Math.max(img.width, img.height));
       const oc = document.createElement('canvas'); oc.width = img.width; oc.height = img.height; oc.getContext('2d').putImageData(img, 0, 0);
@@ -6889,7 +6889,63 @@ const EKOCR = (() => {
     } catch (e) { return { lineas:[], error:String((e && e.message) || e) }; }
     finally { pend--; if (w) soltar(w); }
   }
-  return { arrancar, activos, leer, ocupado:() => WS.length ? libres.length === 0 : pend > 0, estado:() => ({ listo:!!W, error, ms:ms0 }) };
+  /* ---- ML Kit NATIVO (el mismo lector del APK de Pesaje): rapidísimo. Si no está o falla → Tesseract ---- */
+  const A = window.EurekaAndroid, NAT = !!(A && A.ocrNativo);
+  let natOk = null, natErr = '', natN = 0, natPend = 0, natListo = null; const natEsp = new Map();
+  window.__ekOcrRes = (id, r) => { const f = natEsp.get(id); if (f) { natEsp.delete(id); f(r || { lineas:[] }); } };
+  function natLeerCanvas(c, ms){
+    const id = 'o' + (++natN), b64 = c.toDataURL('image/jpeg', .9).split(',')[1];
+    natPend++;
+    return new Promise(res => {
+      const fin = r => { natPend--; res(r); };
+      natEsp.set(id, fin);
+      setTimeout(() => { if (natEsp.has(id)) { natEsp.delete(id); fin({ lineas:[], error:'sin respuesta del lector nativo' }); } }, ms || 6000);
+      try { A.ocr(id, b64); } catch (e) { natEsp.delete(id); fin({ lineas:[], error:String(e) }); }
+    });
+  }
+  function arrancar(){
+    if (natListo) return natListo;
+    natListo = (async () => {
+      if (NAT) {
+        const t0 = Date.now(), c = document.createElement('canvas'); c.width = 160; c.height = 60;
+        const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 160, 60); x.fillStyle = '#000'; x.font = 'bold 30px sans-serif'; x.fillText('EUREKA', 10, 42);
+        const r = await natLeerCanvas(c, 15000);     // la 1.ª vez carga el modelo
+        if (!r.error) { natOk = true; ms0 = Date.now() - t0; return true; }
+        natOk = false; natErr = r.error;
+      }
+      return arrancarTess();
+    })();
+    return natListo;
+  }
+  async function natLeer(img, o){
+    const k = Math.min(1, (o.lado || 1600) / Math.max(img.width, img.height));
+    const oc = document.createElement('canvas'); oc.width = img.width; oc.height = img.height; oc.getContext('2d').putImageData(img, 0, 0);
+    let src = oc;
+    if (k < 1) { src = document.createElement('canvas'); src.width = Math.max(1, Math.round(img.width * k)); src.height = Math.max(1, Math.round(img.height * k)); src.getContext('2d').drawImage(oc, 0, 0, src.width, src.height); }
+    const una = async g => {
+      let c = src;
+      if (g) { c = document.createElement('canvas'); c.width = g === 180 ? src.width : src.height; c.height = g === 180 ? src.height : src.width; const x = c.getContext('2d'); x.translate(c.width / 2, c.height / 2); x.rotate(g * Math.PI / 180); x.drawImage(src, -src.width / 2, -src.height / 2); }
+      const r = await natLeerCanvas(c);
+      if (r.error) throw new Error(r.error);
+      return (r.lineas || []).map(l => ({ text:String(l.text || '').replace(/\s+/g, ' ').trim(), x:l.x / k, y:l.y / k, w:l.w / k, h:l.h / k, cp:l.cp ? l.cp.map(p => [p[0] / k, p[1] / k]) : null, giro:g })).filter(l => l.text);
+    };
+    const t0 = Date.now();
+    let mejor = await una(0);
+    if (!o.rapido && !tieneCorr(mejor)) for (const g of [90, 270, 180]) { const r2 = await una(g); if (tieneCorr(r2)) { mejor = r2; break; } if (r2.length > mejor.length * 1.5) mejor = r2; }
+    return { lineas:mejor, ms:Date.now() - t0, nativo:true };
+  }
+  async function leer(img, o){
+    o = o || {};
+    await arrancar();
+    if (natOk) {
+      try { return await natLeer(img, o); }
+      catch (e) { natErr = String((e && e.message) || e); natOk = false; console.error('ML Kit:', e); }   // falla → respaldo
+    }
+    return leerTess(img, o);
+  }
+  return { arrancar, activos, leer, _tess:leerTess, nativo:() => natOk === true,
+    ocupado:() => natOk ? natPend > 0 : (WS.length ? libres.length === 0 : pend > 0),
+    estado:() => ({ listo:natOk === true || !!W, error:natOk === false && natErr ? 'ML Kit: ' + natErr + (error ? ' · ' + error : '') : error, ms:ms0, motor:natOk ? 'ML Kit' : 'Tesseract' }) };
 })();
 async function ekPzBlobImg(key, L){
   const b = await EKDB.get('files', key); if (!b) return null;
@@ -8276,6 +8332,7 @@ async function ekCam(ids, dest){
   if (EKCAM.s !== C) return;
   C.hintFijo = false; ekCamPintar();
   if (!ok) ekCamAviso('El lector de texto no arrancó: ' + EKOCR.estado().error);
+  else if (window.EurekaAndroid && EurekaAndroid.ocrNativo && !EKOCR.nativo()) { const d = document.createElement('div'); d.className = 'cm-aviso'; d.style.top = 'auto'; d.style.bottom = 'calc(var(--sab) + 250px)'; d.textContent = 'Lector rápido no disponible (' + EKOCR.estado().error + '). Se usa el lector de respaldo.'; $id('ekcam').appendChild(d); }
 }
 function pzToast(t, ms){ const e = $id('pzToast'); if (!e) { ekToast(t); return; } e.textContent = t; e.classList.add('on'); clearTimeout(pzToast.t); pzToast.t = setTimeout(() => e.classList.remove('on'), ms || 2200); }
 // Ajustes de la cámara (como el APK): captura automática, zoom para la balanza, vibrar
@@ -8354,12 +8411,12 @@ async function ekCamVivoRot(C){
   const R = z || { x:0, y:0, w:W, h:H };
   C.vrBusy = true;
   try {
-    const L = z ? 736 : 1200;   // cuadro entero: más grande (si no, el correlativo sale muy chico); zona del rótulo: 736 como el APK
+    const L = z ? (EKOCR.nativo() ? 960 : 736) : (EKOCR.nativo() ? 1280 : 1200);   // cuadro entero: más grande (si no, el correlativo sale muy chico); zona del rótulo: 736 como el APK
     const rc = ekRecorte(v, R, L);
     const m = await EKOCR.leer(rc.img, { rapido:true, lado:L });
     if (m.error) ekCamAviso('Lector de texto: ' + m.error); else { const av = $id('cmAviso'); if (av) av.remove(); }
     if (EKCAM.s !== C || C.paso !== 'rot' || C.ocupado) return;
-    const items = (m.lineas || []).map(l => ({ text:l.text, x:R.x + l.x / rc.k, y:R.y + l.y / rc.k, w:l.w / rc.k, h:l.h / rc.k }));
+    const items = (m.lineas || []).map(l => ({ text:l.text, x:R.x + l.x / rc.k, y:R.y + l.y / rc.k, w:l.w / rc.k, h:l.h / rc.k, cp:l.cp ? l.cp.map(p => [R.x + p[0] / rc.k, R.y + p[1] / rc.k]) : undefined }));
     // zona para la próxima lectura
     const c0 = PFRotulo.buscarCorrelativo(items);
     if (c0 && c0.item) { const it = c0.item, L = it.w, cx = it.x + it.w / 2, cy = it.y + it.h / 2, r = 1.45 * L;

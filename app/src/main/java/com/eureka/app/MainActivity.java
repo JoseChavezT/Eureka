@@ -34,6 +34,18 @@ import android.webkit.WebViewClient;
 import android.widget.Toast;
 
 import java.io.ByteArrayInputStream;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Point;
+import android.graphics.Rect;
+import org.json.JSONObject;
+import com.google.android.gms.tasks.OnFailureListener;
+import com.google.android.gms.tasks.OnSuccessListener;
+import com.google.mlkit.vision.common.InputImage;
+import com.google.mlkit.vision.text.Text;
+import com.google.mlkit.vision.text.TextRecognition;
+import com.google.mlkit.vision.text.TextRecognizer;
+import com.google.mlkit.vision.text.latin.TextRecognizerOptions;
 import java.util.ArrayList;
 import org.json.JSONArray;
 import android.content.ClipData;
@@ -396,6 +408,20 @@ public class MainActivity extends Activity {
 
     // ---------- Descargas (PDF, Excel, JSON...) ----------
 
+    private TextRecognizer lectorTexto;
+    private synchronized TextRecognizer lector() {
+        if (lectorTexto == null) {
+            com.google.mlkit.common.sdkinternal.MlKitContext.initializeIfNeeded(getApplicationContext());
+            lectorTexto = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS);
+        }
+        return lectorTexto;
+    }
+    private void ocrResponder(final String id, final String json) {
+        runOnUiThread(new Runnable() { public void run() {
+            web.evaluateJavascript("window.__ekOcrRes && window.__ekOcrRes(" + JSONObject.quote(id) + "," + json + ")", null);
+        } });
+    }
+
     private class Bridge {
         @JavascriptInterface
         public String saveFile(String name, String mime, String base64) {
@@ -594,6 +620,43 @@ public class MainActivity extends Activity {
                     } catch (Exception ignored) {}
                 }
             });
+        }
+
+        /* Lector de texto NATIVO (ML Kit, el mismo del APK PalletFlow Pesaje).
+           La página manda la imagen (JPEG en base64); la respuesta llega a window.__ekOcrRes(id, json). */
+        @JavascriptInterface
+        public boolean ocrNativo() { return true; }
+
+        @JavascriptInterface
+        public void ocr(final String id, final String b64) {
+            try {
+                byte[] b = Base64.decode(b64, Base64.DEFAULT);
+                Bitmap bm = BitmapFactory.decodeByteArray(b, 0, b.length);
+                if (bm == null) { ocrResponder(id, "{\"error\":\"imagen\",\"lineas\":[]}"); return; }
+                final long t0 = System.currentTimeMillis();
+                final int W = bm.getWidth(), H = bm.getHeight();
+                lector().process(InputImage.fromBitmap(bm, 0))
+                    .addOnSuccessListener(new OnSuccessListener<Text>() { public void onSuccess(Text t) {
+                        try {
+                            JSONArray ls = new JSONArray();
+                            for (Text.TextBlock bl : t.getTextBlocks()) for (Text.Line ln : bl.getLines()) {
+                                Rect r = ln.getBoundingBox(); if (r == null) continue;
+                                JSONObject o = new JSONObject();
+                                o.put("text", ln.getText());
+                                o.put("x", r.left); o.put("y", r.top); o.put("w", r.width()); o.put("h", r.height());
+                                Point[] cp = ln.getCornerPoints();
+                                if (cp != null && cp.length == 4) { JSONArray q = new JSONArray(); for (Point pt : cp) { JSONArray xy = new JSONArray(); xy.put(pt.x); xy.put(pt.y); q.put(xy); } o.put("cp", q); }
+                                ls.put(o);
+                            }
+                            JSONObject res = new JSONObject();
+                            res.put("lineas", ls); res.put("ms", System.currentTimeMillis() - t0); res.put("w", W); res.put("h", H);
+                            ocrResponder(id, res.toString());
+                        } catch (Exception e) { ocrResponder(id, "{\"error\":\"json\",\"lineas\":[]}"); }
+                    } })
+                    .addOnFailureListener(new OnFailureListener() { public void onFailure(Exception e) { ocrResponder(id, "{\"error\":" + JSONObject.quote(String.valueOf(e.getMessage())) + ",\"lineas\":[]}"); } });
+            } catch (Throwable e) {
+                ocrResponder(id, "{\"error\":" + JSONObject.quote(String.valueOf(e)) + ",\"lineas\":[]}");
+            }
         }
 
         @JavascriptInterface
