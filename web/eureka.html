@@ -1223,6 +1223,11 @@ button.wft{background:var(--s2);border:1px solid var(--line2)}
 /* teclado de la parihuela con los colores del APK */
 .pk-sh{--acc:#9be15d;--acc-text:#9be15d}
 .pk-sh .pk-ok{background:#9be15d;color:#000}
+/* cámara nativa detrás de la página: todo transparente menos la pantalla de la cámara (y sus ventanas) */
+html.ek-camnat,html.ek-camnat body{background:transparent!important;background-image:none!important}
+html.ek-camnat body::before,html.ek-camnat body::after{display:none!important}
+html.ek-camnat body>*:not(#ekcam):not(.sheet):not(.sheet-scrim):not(.dlg-scrim):not(.toast):not(.ek-ac):not(.busy){visibility:hidden!important}
+html.ek-camnat #ekcam{background:transparent!important}
 #ekcam{z-index:35;background:#000;padding:0;color:#fff}
 #ekcam [hidden]{display:none!important}
 #ekcam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
@@ -7344,7 +7349,7 @@ async function ekCam(ids, dest){
       const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; c.getContext('2d').drawImage(im, 0, 0); await ekCamProcesar(c); }
     catch (er) { ekToast('No se pudo abrir esa foto', 'bad'); } finally { URL.revokeObjectURL(u); }
   };
-  $id('cmTorch').onclick = async () => { const C2 = EKCAM.s; if (!C2 || !C2.track) return; C2.torch = !C2.torch; try { await C2.track.applyConstraints({ advanced:[{ torch:C2.torch }] }); } catch (e) {} $id('cmTorch').classList.toggle('on', C2.torch); };
+  $id('cmTorch').onclick = async () => { const C2 = EKCAM.s; if (!C2 || !(C2.track || C2.nat)) return; C2.torch = !C2.torch; if (C2.nat) { try { EurekaAndroid.camaraLinterna(C2.torch); } catch (e) {} } else try { await C2.track.applyConstraints({ advanced:[{ torch:C2.torch }] }); } catch (e) {} $id('cmTorch').classList.toggle('on', C2.torch); };
   if ($id('cmHoja')) $id('cmHoja').onclick = () => ekClose('ekcam');
   if ($id('cmTara')) $id('cmTara').onclick = async () => {
     const v = await ekPrompt('Peso de la parihuela (kg)', EKCAM.s ? EKCAM.s.tara : '', 'number'); if (v == null || !EKCAM.s) return;
@@ -7384,6 +7389,7 @@ function ekCamError(t){ const e = $id('cmErr'); if (!e) return; e.hidden = false
 function ekCamApagar(){
   const C = EKCAM.s; if (!C) return;
   clearInterval(C.vivo);
+  if (C.nat) { try { EurekaAndroid.camaraDetener(); } catch (e) {} document.documentElement.classList.remove('ek-camnat'); }
   if (C.cur && C.cur.rot && !C.dest) ekCamCerrarPallet();
   if (C.stream) C.stream.getTracks().forEach(t => t.stop());
   EKCAM.s = null;
@@ -7521,7 +7527,11 @@ async function ekCamDisparar(){
   const v = $id('cmV'); if (!v || !v.videoWidth) { $id('cmFile').click(); return; }
   clearTimeout(C.autoT); C.autoT = null;
   C.lastR = C.paso === 'rot' ? ekCamRegion(v) : null;
-  const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight; c.getContext('2d').drawImage(v, 0, 0);
+  let c;
+  if (C.nat) {   // cámara nativa: la foto es lo que se ve (con el lente que esté usando)
+    C.ocupado = true; let d = null; try { d = await ekCamPedirNat(C, true); } finally { C.ocupado = false; }
+    c = d && d.b64 ? await ekB64Canvas(d) : null; if (!c) { pzToast('No se pudo tomar la foto'); return; }
+  } else { c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight; c.getContext('2d').drawImage(v, 0, 0); }
   const fl = $id('cmFl'); if (fl) { fl.classList.remove('on'); void fl.offsetWidth; fl.classList.add('on'); }
   try { navigator.vibrate && navigator.vibrate(25); } catch (e) {}
   await ekCamProcesar(c);
@@ -7638,7 +7648,7 @@ async function ekCam(ids, dest){
       const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; c.getContext('2d').drawImage(im, 0, 0); EKCAM.s && (EKCAM.s.lastR = null); await ekCamProcesar(c); }
     catch (er) { ekToast('No se pudo abrir esa foto', 'bad'); } finally { URL.revokeObjectURL(u); }
   };
-  $id('cmTorch').onclick = async () => { const C2 = EKCAM.s; if (!C2 || !C2.track) return; C2.torch = !C2.torch; try { await C2.track.applyConstraints({ advanced:[{ torch:C2.torch }] }); } catch (e) {} $id('cmTorch').classList.toggle('on', C2.torch); };
+  $id('cmTorch').onclick = async () => { const C2 = EKCAM.s; if (!C2 || !(C2.track || C2.nat)) return; C2.torch = !C2.torch; if (C2.nat) { try { EurekaAndroid.camaraLinterna(C2.torch); } catch (e) {} } else try { await C2.track.applyConstraints({ advanced:[{ torch:C2.torch }] }); } catch (e) {} $id('cmTorch').classList.toggle('on', C2.torch); };
   $id('cmAuto').onclick = () => { const C2 = EKCAM.s; if (!C2) return; C2.auto = !C2.auto; ekPrefSet('pzAuto', C2.auto); $id('cmAuto').classList.toggle('on', C2.auto); ekToast(C2.auto ? 'Disparo automático activado' : 'Disparo automático apagado: toca el botón para tomar la foto'); ekCamPintar(); };
   if ($id('cmHoja')) $id('cmHoja').onclick = () => ekClose('ekcam');
   if ($id('cmOk')) $id('cmOk').onclick = () => ekCamListo();
@@ -7812,9 +7822,10 @@ function ekCamCerrarPallet(){ const C = EKCAM.s; if (C && C.cur && C.cur.rot) ek
 /* ---------- Zoom (como el APK: el rótulo a 1×, la balanza con el teleobjetivo) ---------- */
 function ekCamZoomBal(){ try { return +(localStorage.getItem('ek:pzZoomBal') || 5); } catch (e) { return 5; } }
 async function ekCamZoom(z){
-  const C = EKCAM.s; if (!C || !C.track || !C.zMax) return;
+  const C = EKCAM.s; if (!C || !(C.track || C.nat) || !C.zMax) return;
   const v = Math.max(C.zMin || 1, Math.min(C.zMax, z)); C.zoom = v;
-  try { await C.track.applyConstraints({ advanced:[{ zoom:v }] }); } catch (e) {}
+  if (C.nat) { try { EurekaAndroid.camaraZoom(v); } catch (e) {} }        // cámara lógica: pasa sola al teleobjetivo
+  else try { await C.track.applyConstraints({ advanced:[{ zoom:v }] }); } catch (e) {}
   const zz = $id('cmZ'); if (zz) zz.querySelectorAll('[data-z]').forEach(b => b.classList.toggle('on', Math.abs(+b.dataset.z - v) < .01 || (+b.dataset.z === z && v !== z)));
   if (C.paso === 'bal' && z !== 1) try { localStorage.setItem('ek:pzZoomBal', String(z)); } catch (e) {}
 }
@@ -8322,7 +8333,7 @@ async function ekCam(ids, dest){
       const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; c.getContext('2d').drawImage(im, 0, 0); if (EKCAM.s) EKCAM.s.lastR = null; await ekCamProcesar(c); }
     catch (er) { pzToast('No se pudo abrir esa foto'); } finally { URL.revokeObjectURL(u); }
   };
-  $id('cmTorch').onclick = async () => { const C2 = EKCAM.s; if (!C2 || !C2.track) return; C2.torch = !C2.torch; try { await C2.track.applyConstraints({ advanced:[{ torch:C2.torch }] }); } catch (e) {} $id('cmTorch').classList.toggle('on', C2.torch); };
+  $id('cmTorch').onclick = async () => { const C2 = EKCAM.s; if (!C2 || !(C2.track || C2.nat)) return; C2.torch = !C2.torch; if (C2.nat) { try { EurekaAndroid.camaraLinterna(C2.torch); } catch (e) {} } else try { await C2.track.applyConstraints({ advanced:[{ torch:C2.torch }] }); } catch (e) {} $id('cmTorch').classList.toggle('on', C2.torch); };
   $id('cmTira').onclick = e => { const b = e.target.closest('[data-tf]'); if (b) ekCamTocarFoto(b.dataset.tf); };
   ekCamPaso(C.paso);
   try { await ekPzLibs(); C.est = PFBalanza.crearEstabilizador(3); } catch (e) { ekCamError('No se pudieron cargar los lectores.'); }
@@ -8347,6 +8358,7 @@ function ekCamAjustes(){
   d.querySelectorAll('[data-zb]').forEach(b => b.onclick = () => { try { localStorage.setItem('ek:pzZoomBal', b.dataset.zb); } catch (e) {} d.querySelectorAll('[data-zb]').forEach(x => x.classList.toggle('on', x === b)); if (C.paso === 'bal') ekCamZoom(+b.dataset.zb); });
 }
 async function ekCamIniciar(C){
+  if (window.EurekaAndroid && EurekaAndroid.camaraNativa) return ekCamIniciarNat(C);
   try {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('sin cámara');
     // igual que el APK: 1920×1080, 30 cuadros por segundo
@@ -8453,6 +8465,50 @@ function ekCamTexto(C, items){
   const sh = $id('cmSh'); if (sh) sh.classList.toggle('listo', !!(C.rotListo && ahora - C.rotT < 900) || !!(C.vivoPeso != null && ahora - (C.balT || 0) < 900));
 }
 
+/* =====================================================================
+   EUREKA 11.2 — Cámara NATIVA (como el APK): vista previa de Android detrás de la página,
+   zoom real con cambio de lente (S24 Ultra: 5× = teleobjetivo), 30 fps.
+   La página pide cada cuadro (lo que se ve) para leer el rótulo y la balanza, y las fotos.
+   ===================================================================== */
+function ekCamIniciarNat(C){
+  C.nat = true; C.esp = new Map(); C.nq = 0;
+  document.documentElement.classList.add('ek-camnat');
+  const old = $id('cmV'), cv = document.createElement('canvas'); cv.id = 'cmV'; cv.style.display = 'none'; if (old) old.replaceWith(cv);
+  window.__ekCamEv = (t, d) => {
+    if (EKCAM.s !== C) return;
+    d = d || {};
+    if (t === 'lista') {
+      C.zMin = d.zMin || 1; C.zMax = d.zMax || 1;
+      if (d.flash && $id('cmTorch')) $id('cmTorch').hidden = false;
+      const zs = [1, 2, 3, 5, 10].filter(z => z >= Math.min(1, C.zMin) && z <= C.zMax), zz = $id('cmZ');
+      if (zz && zs.length > 1) { zz.innerHTML = zs.map(n => `<button data-z="${n}" class="${n === 1 ? 'on' : ''}">${n}×</button>`).join(''); zz.querySelectorAll('[data-z]').forEach(b => b.onclick = () => { ekCamZoom(+b.dataset.z); ekVibrar(); }); }
+      ekCamZoom(C.paso === 'bal' ? ekCamZoomBal() : 1);
+      clearInterval(C.vivo); C.vivo = setInterval(() => ekCamPedir(C), 200);   // un ciclo cada 200 ms (APK)
+    } else if (t === 'error') ekCamError(d.msg || 'Error de cámara');
+    else if (t === 'cuadro' || t === 'foto') { const f = C.esp.get(d.id); if (f) { C.esp.delete(d.id); f(d); } }
+  };
+  try { EurekaAndroid.camaraIniciar(); } catch (e) { ekCamError('No se pudo abrir la cámara: ' + e); }
+}
+function ekCamPedirNat(C, foto, lado){
+  return new Promise(res => {
+    const id = 'c' + (++C.nq); C.esp.set(id, res);
+    setTimeout(() => { if (C.esp.has(id)) { C.esp.delete(id); res({ error:'tiempo' }); } }, 5000);
+    try { if (foto) EurekaAndroid.camaraFoto(id); else EurekaAndroid.camaraCuadro(id, lado || 1280); } catch (e) { C.esp.delete(id); res({ error:String(e) }); }
+  });
+}
+function ekB64Canvas(d, cv){
+  return new Promise(res => { const im = new Image(); im.onload = () => { const c = cv || document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; c.getContext('2d').drawImage(im, 0, 0); res(c); }; im.onerror = () => res(null); im.src = 'data:image/jpeg;base64,' + d.b64; });
+}
+async function ekCamPedir(C){
+  if (C.pidiendo || EKCAM.s !== C) return;
+  if (C.ocupado || C.paso === 'fin' || document.querySelector('.sheet,.dlg-scrim')) { ekCamVivo(C); return; }
+  C.pidiendo = true;
+  try {
+    const d = await ekCamPedirNat(C, false, 1280);
+    if (d && d.b64 && EKCAM.s === C && !C.ocupado) { const cv = $id('cmV'); await ekB64Canvas(d, cv); cv.videoWidth = cv.width; cv.videoHeight = cv.height; ekCamVivo(C); }
+  } catch (e) { console.error(e); }
+  finally { C.pidiendo = false; }
+}
 /* ============================================================
    ARRANQUE
    ============================================================ */

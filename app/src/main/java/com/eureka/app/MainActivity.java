@@ -90,7 +90,21 @@ public class MainActivity extends Activity {
 
         web = new WebView(this);
         web.setBackgroundColor(Color.parseColor("#050506"));
-        setContentView(web);
+        // cámara nativa DETRÁS de la página (como el APK de Pesaje): la página se vuelve transparente encima
+        android.widget.FrameLayout raiz = new android.widget.FrameLayout(this);
+        raiz.setBackgroundColor(Color.BLACK);
+        android.view.TextureView tvCam = new android.view.TextureView(this);
+        tvCam.setVisibility(View.GONE);
+        raiz.addView(tvCam, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        raiz.addView(web, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        setContentView(raiz);
+        camara = new CamaraNativa(this, tvCam, new CamaraNativa.Eventos() {
+            public void evento(final String tipo, final String json) {
+                runOnUiThread(new Runnable() { public void run() {
+                    web.evaluateJavascript("window.__ekCamEv && window.__ekCamEv(" + JSONObject.quote(tipo) + "," + json + ")", null);
+                } });
+            }
+        });
 
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
@@ -408,6 +422,16 @@ public class MainActivity extends Activity {
 
     // ---------- Descargas (PDF, Excel, JSON...) ----------
 
+    private CamaraNativa camara;
+    private static final int REQ_CAMNAT = 1004;
+    private void camaraIniciar() {
+        if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.CAMERA}, REQ_CAMNAT); return;
+        }
+        runOnUiThread(new Runnable() { public void run() { web.setBackgroundColor(Color.TRANSPARENT); } });
+        camara.iniciar();
+    }
+
     private TextRecognizer lectorTexto;
     private synchronized TextRecognizer lector() {
         if (lectorTexto == null) {
@@ -627,6 +651,18 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public boolean ocrNativo() { return true; }
 
+        // ---- cámara nativa (vista previa detrás de la página, zoom con cambio de lente) ----
+        @JavascriptInterface public boolean camaraNativa() { return true; }
+        @JavascriptInterface public void camaraIniciar() { MainActivity.this.camaraIniciar(); }
+        @JavascriptInterface public void camaraDetener() {
+            camara.detener();
+            runOnUiThread(new Runnable() { public void run() { web.setBackgroundColor(Color.parseColor("#050506")); } });
+        }
+        @JavascriptInterface public void camaraZoom(float z) { camara.zoom(z); }
+        @JavascriptInterface public void camaraLinterna(boolean on) { camara.linterna(on); }
+        @JavascriptInterface public void camaraCuadro(String id, int lado) { camara.cuadro(id, lado, false); }
+        @JavascriptInterface public void camaraFoto(String id) { camara.cuadro(id, 4096, true); }
+
         @JavascriptInterface
         public void ocr(final String id, final String b64) {
             try {
@@ -759,6 +795,11 @@ public class MainActivity extends Activity {
             else { camPendiente.deny(); Toast.makeText(this, "Sin permiso de cámara", Toast.LENGTH_SHORT).show(); }
             camPendiente = null;
         }
+        if (requestCode == REQ_CAMNAT) {
+            boolean ok = grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED;
+            if (ok) camaraIniciar();
+            else web.evaluateJavascript("window.__ekCamEv && window.__ekCamEv('error',{msg:'Sin permiso de cámara'})", null);
+        }
     }
 
     @Override
@@ -771,12 +812,14 @@ public class MainActivity extends Activity {
     protected void onPause() {
         super.onPause();
         web.onPause();
+        if (camara != null) camara.pausar();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
         web.onResume();
+        if (camara != null) camara.reanudar();
     }
 
     @Override
