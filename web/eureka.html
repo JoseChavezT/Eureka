@@ -7046,7 +7046,7 @@ function ekPzUbicar(p){
     fila.jabas = jr && jr < orig ? String(jr) : '';
     const otras = dst.rows.filter(f => f.pzDe === base.pzSplit).reduce((a, f) => a + (parseInt(f.jabas, 10) || 0), 0);
   }
-  if (p.peso != null) fila.pesoBruto = String(p.peso);
+  if (p.peso != null) { fila.pesoBruto = String(p.peso); fila.pesT = Date.now(); }
   if (p.tara !== '' && p.tara != null && !parseFloat(fila.pesoPalet)) fila.pesoPalet = String(p.tara);
   if (d.jabas && !(parseInt(fila.jabas, 10) > 0) && !partido) fila.jabas = String(d.jabas);
   const lt = dst.g.lotes[dst.gr.li] || {};
@@ -7112,7 +7112,8 @@ function ekRenderPeso(){
   const R = EK.state.reglas; let tot = 0, hechos = 0, neto = 0, jabN = 0;
   const todas = recs.flatMap((r, ri) => r.guias.map((g, gi) => ({ r, ri, g, gi })));
   const flash = EK.ui.pzFlash; EK.ui.pzFlash = null;
-  const ultId = ((ekPzUltimo(recs) || {}).p || {}).id;
+  let ultRow = null, ultT = 0;
+  recs.forEach(r => r.guias.forEach(g => (g.hojaPesoOverride || []).forEach(f => { const t = parseFloat(f.pesoBruto) ? (f.pesT || (f.pz && f.pz.t) || 0) : 0; if (t > ultT) { ultT = t; ultRow = f; } })));
   const bloques = todas.map(({ ri, g, gi }) => {
     const key = ri + '.' + gi, rows = ekFilasPeso(g), G = pfHojaGrupos(rows);
     return `${todas.length > 1 ? `<div class="wg-h">${esc(g.numero_guia)}</div>` : ''}` + G.map(gr => {
@@ -7136,7 +7137,7 @@ function ekRenderPeso(){
           const pz = x.pz;
           if (pz && pz.d && pz.d.jabas && j && +pz.d.jabas !== j && !x.pzDe && x.jabOrig == null) w.push(`El rótulo dice ${pz.d.jabas} jabas.`);
           const ft = pz ? `<button class="wft" data-pz="${esc(pz.id)}" aria-label="Fotos del pallet">${pz.mini ? `<img src="${pz.mini}" alt="">` : ico('camera', 'ico-sm')}<i class="${pz.peso == null ? 'bad' : ''}"></i></button>` : '<span class="wft"></span>';
-          return `<div class="wcard ${w.length ? 'warn' : b ? 'done' : ''} ${x.extra ? 'extra' : ''} ${pz && pz.id === ultId ? 'ultimo' : ''} ${pz && pz.id === flash ? 'pzflash' : ''}" data-g="${key}" data-row="${o.k}">
+          return `<div class="wcard ${w.length ? 'warn' : b ? 'done' : ''} ${x.extra ? 'extra' : ''} ${ultT && parseFloat(x.pesoBruto) && (x.pesT || (x.pz && x.pz.t) || 0) === ultT ? 'ultimo' : ''} ${pz && pz.id === flash ? 'pzflash' : ''}" data-g="${key}" data-row="${o.k}">
             <div class="flds wf${jr}">${ft}<input data-f="pesoBruto" inputmode="decimal" type="number" step="0.1" value="${esc(x.pesoBruto || '')}" placeholder="0" aria-label="Peso bruto">
               <input data-f="pesoPalet" inputmode="decimal" type="number" step="0.1" value="${esc(x.pesoPalet || '')}" placeholder="0" aria-label="Parihuela">
               <input data-f="jabas" inputmode="numeric" type="number" value="${esc(x.jabas || '')}" placeholder="0" aria-label="Jabas">
@@ -7166,6 +7167,7 @@ function ekRenderPeso(){
     if (!inp.isConnected || EK.ui._busyR) return;
     const c = inp.closest('.wcard'), g = gDe(c), rows = getHojaRows(g), x = rows[+c.dataset.row];
     x[inp.dataset.f] = inp.value.trim();
+    if (inp.dataset.f === 'pesoBruto' && x.pesoBruto) x.pesT = Date.now();
     if (false && inp.dataset.f === 'jabas' && x.pzDe) { const bs = rows.find(f => f.pzSplit === x.pzDe); if (bs && bs.jabOrig) { const ot = rows.filter(f => f.pzDe === x.pzDe).reduce((a, f) => a + (parseInt(f.jabas, 10) || 0), 0); if (bs.jabOrig - ot > 0) bs.jabas = String(bs.jabOrig - ot); } }
     g.hojaPesoOverride = rows; ekSave();
     const y = $id('psBody').scrollTop; ekRenderPeso(); $id('psBody').scrollTop = y;
@@ -7609,7 +7611,7 @@ async function ekCamRetoma(C, c, blob, mini, bal, focoB){
     if (!(bal && bal.ok)) { const h = $id('cmH'); C.hintFijo = true; if (h) h.textContent = 'No se leyó el peso. Toma otra foto.'; return; }
     await EKDB.set('files', p.id + ':bal', blob); p.bal = 1; delete p.balEnRot; p.focoB = focoB || null;
     const antes = p.peso; p.peso = bal.peso;
-    if (x.fila && (!parseFloat(x.fila.pesoBruto) || String(x.fila.pesoBruto) === String(antes))) x.fila.pesoBruto = String(p.peso);
+    if (x.fila && (!parseFloat(x.fila.pesoBruto) || String(x.fila.pesoBruto) === String(antes))) { x.fila.pesoBruto = String(p.peso); x.fila.pesT = Date.now(); }
     ekSave(); ekClose('ekcam'); ekAvisoCentro(`Balanza: ${ekFmtKg(p.peso)} kg`);
     setTimeout(() => ekPzSheet(p.id), 400);
     return;
@@ -7996,7 +7998,7 @@ function ekPzPartir(p, dst, T){
   let F = libre(T) ? T : cadena().find(libre);
   if (!F) { const ch = cadena(); F = Object.assign(nueva(), { pzDe:base.pzSplit }); rows.splice(rows.indexOf(ch[ch.length - 1]) + 1, 0, F); }
   F.jabas = String(jm);
-  if (p.peso != null) F.pesoBruto = String(p.peso);
+  if (p.peso != null) { F.pesoBruto = String(p.peso); F.pesT = Date.now(); }
   if (p.tara !== '' && p.tara != null) F.pesoPalet = String(p.tara);
   F.pz = p;
   const lt = dst.l || {}; p.d = Object.assign({}, p.d || {}, { lote:(p.d && p.d.lote) || lt.lote || '', variedad:(p.d && p.d.variedad) || lt.variedad || '' });
@@ -8536,7 +8538,7 @@ async function ekCamPedir(C){
 /* =====================================================================
    EUREKA 11.3 — Pesos: mover filas manteniendo presionado (dentro de su lote)
    ===================================================================== */
-const EK_FILA_DATOS = ['pesoBruto', 'pesoPalet', 'jabas', 'jarras', 'pz', 'pzDe', 'pzSplit', 'jabOrig', 'extra'];
+const EK_FILA_DATOS = ['pesoBruto', 'pesoPalet', 'jabas', 'jarras', 'pz', 'pzDe', 'pzSplit', 'jabOrig', 'extra', 'pesT'];
 function ekPesoArrastre(recs){
   const body = $id('psBody'); if (!body) return;
   let st = null;
