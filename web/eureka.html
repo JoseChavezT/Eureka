@@ -1228,6 +1228,9 @@ html.ek-camnat,html.ek-camnat body{background:transparent!important;background-i
 html.ek-camnat body::before,html.ek-camnat body::after{display:none!important}
 html.ek-camnat body>*:not(#ekcam):not(.sheet):not(.sheet-scrim):not(.dlg-scrim):not(.toast):not(.ek-ac):not(.busy){visibility:hidden!important}
 html.ek-camnat #ekcam{background:transparent!important}
+.wl.ordenando .wcard{transition:transform .18s var(--k-ease)}
+.wcard.arrastre{position:relative;z-index:5;transition:none!important;background:var(--s2);box-shadow:0 18px 40px -12px rgba(0,0,0,.9),0 0 0 1px var(--acc);border-radius:14px}
+.wl.ordenando .wcard input{pointer-events:none}
 #ekcam{z-index:35;background:#000;padding:0;color:#fff}
 #ekcam [hidden]{display:none!important}
 #ekcam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
@@ -7176,6 +7179,7 @@ function ekRenderPeso(){
   $id('psHoja').onclick = () => ekHojaSheet(recs);
   $id('psCam').onclick = () => ekCam(recs.map(r => r.id));
   $id('psFotos').onclick = () => ekPzEnviarSheet(recs);
+  ekPesoArrastre(recs);
   if (flash) { const c = el.querySelector('.wcard.pzflash'); if (c) { const b2 = $id('psBody'), rc = c.getBoundingClientRect(), rb = b2.getBoundingClientRect(); if (rc.bottom > rb.bottom - 90 || rc.top < rb.top) b2.scrollBy({ top:rc.top - rb.top - rb.height / 3, behavior:'smooth' }); } }
 }
 function ekPzBorrarFotos(id){ ['rot', 'bal'].forEach(k => EKDB.del('files', id + ':' + k)); }
@@ -8508,6 +8512,70 @@ async function ekCamPedir(C){
     if (d && d.b64 && EKCAM.s === C && !C.ocupado) { const cv = $id('cmV'); await ekB64Canvas(d, cv); cv.videoWidth = cv.width; cv.videoHeight = cv.height; ekCamVivo(C); }
   } catch (e) { console.error(e); }
   finally { C.pidiendo = false; }
+}
+/* =====================================================================
+   EUREKA 11.3 — Pesos: mover filas manteniendo presionado (dentro de su lote)
+   ===================================================================== */
+const EK_FILA_DATOS = ['pesoBruto', 'pesoPalet', 'jabas', 'jarras', 'pz', 'pzDe', 'pzSplit', 'jabOrig'];
+function ekPesoArrastre(recs){
+  const body = $id('psBody'); if (!body) return;
+  let st = null;
+  const fin = () => { if (!st) return; clearTimeout(st.timer); const s2 = st; st = null; if (s2.drag) soltar(s2); };
+  function empezar(){
+    if (!st) return;
+    const wl = st.card.closest('.wl'), cards = wl ? [...wl.querySelectorAll('.wcard')] : [];
+    if (cards.length < 2) { st = null; return; }
+    const a = document.activeElement; if (a && body.contains(a)) a.blur();
+    const r0 = cards[0].getBoundingClientRect(), r1 = cards[1].getBoundingClientRect();
+    Object.assign(st, { drag:true, cards, idx:cards.indexOf(st.card), nuevo:cards.indexOf(st.card), alto:r1.top - r0.top || st.card.offsetHeight + 4 });
+    wl.classList.add('ordenando'); st.card.classList.add('arrastre');
+    try { navigator.vibrate && navigator.vibrate(25); } catch (e) {}
+  }
+  function mover(y){
+    const dy = y - st.y0, n = Math.max(0, Math.min(st.cards.length - 1, st.idx + Math.round(dy / st.alto)));
+    st.card.style.transform = `translateY(${dy}px) scale(1.03)`;
+    st.cards.forEach((c, j) => { if (c === st.card) return; const d = (j > st.idx && j <= n) ? -st.alto : (j < st.idx && j >= n) ? st.alto : 0; c.style.transform = d ? `translateY(${d}px)` : ''; });
+    if (n !== st.nuevo) { st.nuevo = n; try { navigator.vibrate && navigator.vibrate(8); } catch (e) {} }
+    // si el dedo llega al borde, la lista se desplaza
+    const rb = body.getBoundingClientRect();
+    if (y < rb.top + 50) { body.scrollTop -= 10; st.y0 += 10; } else if (y > rb.bottom - 50) { body.scrollTop += 10; st.y0 -= 10; }
+  }
+  function soltar(s2){
+    const wl = s2.card.closest('.wl'); if (wl) wl.classList.remove('ordenando');
+    s2.card.classList.remove('arrastre');
+    if (s2.nuevo === s2.idx) { s2.cards.forEach(c => { c.style.transform = ''; }); return; }
+    const [ri, gi] = String(s2.card.dataset.g).split('.'), g = recs[+ri].guias[+gi], rows = getHojaRows(g);
+    const filas = s2.cards.map(c => rows[+c.dataset.row]);
+    const datos = filas.map(f => { const o = {}; EK_FILA_DATOS.forEach(k => { if (f[k] !== undefined) o[k] = f[k]; }); return o; });
+    const [mv] = datos.splice(s2.idx, 1); datos.splice(s2.nuevo, 0, mv);
+    filas.forEach((f, i) => { EK_FILA_DATOS.forEach(k => { delete f[k]; }); Object.assign(f, datos[i]); if (f.pesoBruto === undefined) f.pesoBruto = ''; if (f.pesoPalet === undefined) f.pesoPalet = ''; if (f.jabas === undefined) f.jabas = ''; });
+    ekRegroup(rows, g); g.hojaPesoOverride = rows; ekSave();
+    EK.ui.pzMovida = { g:s2.card.dataset.g, row:filas[s2.nuevo] ? rows.indexOf(filas[s2.nuevo]) : null };
+    ekRenderPeso();
+    const m = EK.ui.pzMovida; EK.ui.pzMovida = null;
+    if (m) { const c = $id('peso').querySelector(`.wcard[data-g="${m.g}"][data-row="${m.row}"]`); if (c) c.classList.add('pzflash'); }
+  }
+  body.addEventListener('touchstart', e => {
+    const c = e.target.closest('.wcard'); if (!c || e.target.closest('button') || e.touches.length > 1) return;
+    const t = e.touches[0];
+    st = { card:c, x0:t.clientX, y0:t.clientY, drag:false, timer:setTimeout(empezar, 450) };
+  }, { passive:true });
+  body.addEventListener('touchmove', e => {
+    if (!st) return; const t = e.touches[0];
+    if (!st.drag) { if (Math.abs(t.clientY - st.y0) > 8 || Math.abs(t.clientX - st.x0) > 8) { clearTimeout(st.timer); st = null; } return; }
+    e.preventDefault(); mover(t.clientY);
+  }, { passive:false });
+  body.addEventListener('touchend', e => { if (st && st.drag) e.preventDefault(); fin(); }, { passive:false });
+  body.addEventListener('touchcancel', fin);
+  body.addEventListener('contextmenu', e => { if (st) e.preventDefault(); });
+  // con mouse / S Pen (mantener presionado también)
+  body.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'touch') return;
+    const c = e.target.closest('.wcard'); if (!c || e.target.closest('button')) return;
+    st = { card:c, x0:e.clientX, y0:e.clientY, drag:false, timer:setTimeout(empezar, 450) };
+  });
+  body.addEventListener('pointermove', e => { if (!st || e.pointerType === 'touch') return; if (!st.drag) { if (Math.abs(e.clientY - st.y0) > 8) { clearTimeout(st.timer); st = null; } return; } mover(e.clientY); });
+  body.addEventListener('pointerup', e => { if (e.pointerType !== 'touch') fin(); });
 }
 /* ============================================================
    ARRANQUE
