@@ -7547,6 +7547,8 @@ async function ekCamDisparar(){
   let c;
   if (C.nat) {   // cámara nativa: la foto es lo que se ve (con el lente que esté usando)
     C.ocupado = true; let d = null; try { d = await ekCamPedirNat(C, true); } finally { C.ocupado = false; }
+    // ya está la foto del rótulo: el teleobjetivo empieza a cambiar YA (no después de procesarla)
+    if (C.paso === 'rot' && !C.dest) ekCamZoom(ekCamZoomBal());
     c = d && d.b64 ? await ekB64Canvas(d) : null; if (!c) { pzToast('No se pudo tomar la foto'); return; }
   } else { c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight; c.getContext('2d').drawImage(v, 0, 0); }
   const fl = $id('cmFl'); if (fl) { fl.classList.remove('on'); void fl.offsetWidth; fl.classList.add('on'); }
