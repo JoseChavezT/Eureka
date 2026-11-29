@@ -19,4 +19,9 @@ for d in DST.iterdir():
 (DST / 'core').mkdir()
 for f in ('reglas.js', 'rotulo.js', 'balanza.js', 'collage.js'):
     shutil.copy(SRC / f, DST / 'core' / f)
+# el encabezado del marco lo arma EUREKA ("POB - 1° VIAJE")
+c = DST / 'core' / 'collage.js'; t = c.read_text(encoding='utf-8')
+o = "x.fillText(titulo(p.prov, r.viaje), b + 4, o.cab / 2);"
+assert t.count(o) == 1
+c.write_text(t.replace(o, "x.fillText(p.titulo || titulo(p.prov, r.viaje), b + 4, o.cab / 2);"), encoding='utf-8')
 print('ok ->', DST)

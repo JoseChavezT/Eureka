@@ -558,14 +558,7 @@ public class MainActivity extends Activity {
                             for (String p : pk) {
                                 try {
                                     Intent w = new Intent(i); w.setPackage(p);
-                                    // WhatsApp: un pie de foto por imagen -> el texto solo en la primera
-                                    if (uris.size() > 1 && text != null && !text.isEmpty()) {
-                                        ArrayList<CharSequence> caps = new ArrayList<CharSequence>();
-                                        caps.add(text);
-                                        for (int k = 1; k < uris.size(); k++) caps.add("");
-                                        w.removeExtra(Intent.EXTRA_TEXT);
-                                        w.putCharSequenceArrayListExtra(Intent.EXTRA_TEXT, caps);
-                                    }
+                                    // igual que el APK de Pesaje: un solo texto; WhatsApp lo pone en la 1.ª foto
                                     startActivity(w); return;
                                 }
                                 catch (ActivityNotFoundException e) { }

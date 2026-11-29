@@ -1242,6 +1242,8 @@ html.ek-camnat #ekcam{background:transparent!important}
 .vj-b button{height:42px;border-radius:12px;background:var(--s2);font-family:var(--display);font-size:17px;font-weight:800;color:var(--fg2);transition:background .2s,color .2s,transform .2s var(--k-spring)}
 .vj-b.grande button{height:56px;font-size:22px}
 .vj-b button.on{background:var(--fg);color:var(--bg);transform:scale(1.04)}
+.wcard.ultimo{box-shadow:0 0 0 2px #9be15d,0 0 22px -6px #9be15d!important;background:color-mix(in srgb,#9be15d 10%,transparent)}
+.wcard.ultimo.extra{background:linear-gradient(90deg,rgba(255,255,255,.34),color-mix(in srgb,#9be15d 10%,transparent))!important}
 #ekcam{z-index:35;background:#000;padding:0;color:#fff}
 #ekcam [hidden]{display:none!important}
 #ekcam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
@@ -7110,6 +7112,7 @@ function ekRenderPeso(){
   const R = EK.state.reglas; let tot = 0, hechos = 0, neto = 0, jabN = 0;
   const todas = recs.flatMap((r, ri) => r.guias.map((g, gi) => ({ r, ri, g, gi })));
   const flash = EK.ui.pzFlash; EK.ui.pzFlash = null;
+  const ultId = ((ekPzUltimo(recs) || {}).p || {}).id;
   const bloques = todas.map(({ ri, g, gi }) => {
     const key = ri + '.' + gi, rows = ekFilasPeso(g), G = pfHojaGrupos(rows);
     return `${todas.length > 1 ? `<div class="wg-h">${esc(g.numero_guia)}</div>` : ''}` + G.map(gr => {
@@ -7133,7 +7136,7 @@ function ekRenderPeso(){
           const pz = x.pz;
           if (pz && pz.d && pz.d.jabas && j && +pz.d.jabas !== j && !x.pzDe && x.jabOrig == null) w.push(`El rótulo dice ${pz.d.jabas} jabas.`);
           const ft = pz ? `<button class="wft" data-pz="${esc(pz.id)}" aria-label="Fotos del pallet">${pz.mini ? `<img src="${pz.mini}" alt="">` : ico('camera', 'ico-sm')}<i class="${pz.peso == null ? 'bad' : ''}"></i></button>` : '<span class="wft"></span>';
-          return `<div class="wcard ${w.length ? 'warn' : b ? 'done' : ''} ${x.extra ? 'extra' : ''} ${pz && pz.id === flash ? 'pzflash' : ''}" data-g="${key}" data-row="${o.k}">
+          return `<div class="wcard ${w.length ? 'warn' : b ? 'done' : ''} ${x.extra ? 'extra' : ''} ${pz && pz.id === ultId ? 'ultimo' : ''} ${pz && pz.id === flash ? 'pzflash' : ''}" data-g="${key}" data-row="${o.k}">
             <div class="flds wf${jr}">${ft}<input data-f="pesoBruto" inputmode="decimal" type="number" step="0.1" value="${esc(x.pesoBruto || '')}" placeholder="0" aria-label="Peso bruto">
               <input data-f="pesoPalet" inputmode="decimal" type="number" step="0.1" value="${esc(x.pesoPalet || '')}" placeholder="0" aria-label="Parihuela">
               <input data-f="jabas" inputmode="numeric" type="number" value="${esc(x.jabas || '')}" placeholder="0" aria-label="Jabas">
@@ -7192,6 +7195,7 @@ function ekRenderPeso(){
   $id('psCam').onclick = () => ekCam(recs.map(r => r.id));
   $id('psFotos').onclick = () => ekPzEnviarSheet(recs);
   ekPesoArrastre(recs);
+  if (EK.ui.pzVer) { EK.ui.pzVer = false; const c = el.querySelector('.wcard.ultimo'); if (c) setTimeout(() => c.scrollIntoView({ block:'center', behavior:'smooth' }), 80); }
   if (flash) { const c = el.querySelector('.wcard.pzflash'); if (c) { const b2 = $id('psBody'), rc = c.getBoundingClientRect(), rb = b2.getBoundingClientRect(); if (rc.bottom > rb.bottom - 90 || rc.top < rb.top) b2.scrollBy({ top:rc.top - rb.top - rb.height / 3, behavior:'smooth' }); } }
 }
 function ekPzBorrarFotos(id){ ['rot', 'bal'].forEach(k => EKDB.del('files', id + ':' + k)); }
@@ -7224,8 +7228,8 @@ function ekPzTextoWa(r, g){
   let m = f.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/); if (m) dm = `${m[3].padStart(2, '0')}/${m[2].padStart(2, '0')}`;
   else if ((m = f.match(/^(\d{1,2})[\/.-](\d{1,2})/))) dm = `${m[1].padStart(2, '0')}/${m[2].padStart(2, '0')}`;
   else { const d = new Date(r.created || Date.now()); dm = `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`; }
-  const vj = r.pzViaje || g.numeroViaje;
-  return `${r.codigo}/ ${vj ? vj + '° VIAJE' : 'VIAJE'} - ${dm}`;
+  const vj = r.pzViaje || g.numeroViaje || '1';
+  return `${r.codigo} - ${vj}° VIAJE`;
 }
 const EK_PZ_PROV = { FF:'ff', DB:'db', POB:'pob', SRX:'srx', VA:'va', AF:'af' };
 // pallets con fotos, en el orden de la hoja, con sus datos completos (lo leído + lo de la hoja)
@@ -7253,7 +7257,7 @@ async function ekPzCollage(x){
   const rot = await u('rot'), bal = p.bal ? await u('bal') : (p.focoB || p.balEnRot ? rot : null);
   const fotos = [rot || p.mini], focos = [p.focoR || null], giros = [p.giro || 0];
   if (bal) { fotos.push(bal); focos.push(p.focoB || null); giros.push(0); }
-  try { return await PFCollage.collagePallet({ prov:x.prov, rot:x.rot, peso:x.peso, tara:x.tara, t:x.t, fotos, focos, giros }); }
+  try { return await PFCollage.collagePallet({ titulo:x.texto, prov:x.prov, rot:x.rot, peso:x.peso, tara:x.tara, t:x.t, fotos, focos, giros }); }
   finally { urls.forEach(v => URL.revokeObjectURL(v)); }
 }
 async function ekCompartirImagenes(archivos, texto, whatsapp){
@@ -7275,7 +7279,7 @@ async function ekPzEnviarSheet(recs){
   if (!lista.length) { ekAlert('Todavía no hay pallets con fotos en esta hoja.'); return; }
   const grupos = []; lista.forEach(x => { let g = grupos.find(y => y.texto === x.texto); if (!g) grupos.push(g = { texto:x.texto, pallets:[] }); g.pallets.push(x); });
   let wa = ekPref('pzWhats', true);
-  const d = ekSheet(`<div class="sh"><div><h3>Fotos al WhatsApp</h3><p>Una imagen por pallet · el mensaje va en la primera</p></div><button class="ibtn" id="pwX" aria-label="Cerrar">${ico('x')}</button></div>
+  const d = ekSheet(`<div class="sh"><div><h3>Fotos al WhatsApp</h3><p>Una imagen por pallet · el texto va en la primera</p></div><button class="ibtn" id="pwX" aria-label="Cerrar">${ico('x')}</button></div>
     <div class="pw-prev" id="pwPrev"><span class="ps-spin"></span></div>
     <label class="tm-sw pw-sw"><span>Abrir WhatsApp directo</span><input type="checkbox" id="pwWa" ${wa ? 'checked' : ''}></label>
     <div class="pw-gs">${grupos.map((g, i) => `<button class="k-btn ${i === 0 ? 'pri' : ''}" data-g="${i}">${ico('share', 'ico-sm')}<span>${esc(g.texto)}</span><b>${g.pallets.length}</b></button>`).join('')}</div>
@@ -7410,6 +7414,7 @@ function ekCamApagar(){
   if (C.cur && C.cur.rot && !C.dest) ekCamCerrarPallet();
   if (C.stream) C.stream.getTracks().forEach(t => t.stop());
   EKCAM.s = null;
+  EK.ui.pzVer = true;
   setTimeout(() => { if ($id('peso')) ekRenderPeso(); }, 60);
 }
 const _ekClose10 = ekClose;

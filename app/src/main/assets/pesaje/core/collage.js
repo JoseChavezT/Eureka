@@ -76,7 +76,7 @@
     // Cabecera: proveedor y viaje (grande) + correlativo y n/total
     x.textBaseline = 'middle';
     x.fillStyle = '#fff'; x.font = '700 40px system-ui, -apple-system, Roboto, sans-serif'; x.textAlign = 'left';
-    x.fillText(titulo(p.prov, r.viaje), b + 4, o.cab / 2);
+    x.fillText(p.titulo || titulo(p.prov, r.viaje), b + 4, o.cab / 2);
     x.textAlign = 'right'; x.fillStyle = '#9be15d'; x.font = '700 34px system-ui, -apple-system, Roboto, sans-serif';
     x.fillText([r.correlativo, r.n ? `${r.n}/${r.total || '?'}` : ''].filter(Boolean).join('  ·  '), W - b - 4, o.cab / 2);
 
