@@ -1231,6 +1231,17 @@ html.ek-camnat #ekcam{background:transparent!important}
 .wl.ordenando .wcard{transition:transform .18s var(--k-ease)}
 .wcard.arrastre{position:relative;z-index:5;transition:none!important;background:var(--s2);box-shadow:0 18px 40px -12px rgba(0,0,0,.9),0 0 0 1px var(--acc);border-radius:14px}
 .wl.ordenando .wcard input{pointer-events:none}
+.wcard.extra{background:linear-gradient(90deg,rgba(255,255,255,.34),rgba(255,255,255,.12) 50%,rgba(255,255,255,.02))!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)}
+#psBody{position:relative}
+#psBody.ordenando .wcard input{pointer-events:none}
+.ins-line{position:absolute;left:14px;right:14px;height:4px;border-radius:4px;background:var(--acc);box-shadow:0 0 12px var(--acc);pointer-events:none;z-index:6;transition:top .12s var(--k-ease)}
+.wl.destino{background:color-mix(in srgb,var(--acc) 8%,transparent);border-radius:16px;transition:background .2s}
+.vj{display:flex;flex-direction:column;gap:8px;margin:12px 0;padding:12px;border-radius:16px;background:var(--s1);border:1px solid var(--line)}
+.vj-b{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.vj-b.grande{grid-template-columns:repeat(4,1fr)}
+.vj-b button{height:42px;border-radius:12px;background:var(--s2);font-family:var(--display);font-size:17px;font-weight:800;color:var(--fg2);transition:background .2s,color .2s,transform .2s var(--k-spring)}
+.vj-b.grande button{height:56px;font-size:22px}
+.vj-b button.on{background:var(--fg);color:var(--bg);transform:scale(1.04)}
 #ekcam{z-index:35;background:#000;padding:0;color:#fff}
 #ekcam [hidden]{display:none!important}
 #ekcam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
@@ -6733,15 +6744,16 @@ function ekHojaSheet(rs){
   const turno = rs[0].turno;
   const d = ekSheet(`<div class="sh"><div><h3>Hoja de peso</h3><p>${rs.length > 1 ? `${rs.length} guías juntas` : esc(rs[0].guias.map(g => g.numero_guia).join(', '))} · A4 echada</p></div><button class="ibtn" id="hjX" aria-label="Cerrar">${ico('x')}</button></div>
     ${ekFechaUI()}
+    ${ekViajeUI(rs)}
     <div class="hj-acts"><button class="k-btn" id="hj4">${ico('scale', 'ico-sm')}Lista de pesaje</button><button class="k-btn pri" id="hj1">${ico('print', 'ico-sm')}Imprimir</button></div>`);
-  ekFechaWire(d);
+  ekFechaWire(d); ekViajeWire(d, rs);
   d.querySelector('#hjX').onclick = () => ekCloseSheet();
   d.querySelector('#hj1').onclick = async () => {
     if (!(await ekPedirCorrelativos(rs))) return;
     const { vacios, llenos } = ekVaciosHoja(rs);
     if (llenos && vacios && !(await ekConfirm(`Faltan ${vacios} peso${vacios > 1 ? 's' : ''} por escribir. ¿Imprimir así?`, 'Imprimir'))) return;
     ekCloseSheet(); ekUsarTurno(turno); ekBusy('Generando hoja de peso…');
-    try { await ekConFecha(() => generateHojaDePeso(rs.slice().sort((a, b) => String(a.created).localeCompare(String(b.created))).flatMap(x => x.guias))); } finally { ekBusy(null); }
+    try { await ekConFecha(() => generateHojaDePeso(rs.slice().sort((a, b) => String(a.created).localeCompare(String(b.created))).flatMap(x => x.guias), ekNombreHoja(rs))); } finally { ekBusy(null); }
   };
   d.querySelector('#hj4').onclick = async () => { ekCloseSheet(); ekUsarTurno(turno); const keep = guides; guides = rs.flatMap(x => x.guias); ekBusy('Generando lista…'); try { await ekConFecha(() => generateListaPesaje()); } finally { ekBusy(null); guides = keep; } };
 }
@@ -7021,7 +7033,7 @@ function ekPzUbicar(p){
   if (!fila) {
     let ult = filas[filas.length - 1] || dst.gr.filas[dst.gr.filas.length - 1];
     if (partido) { ult = base; let k2 = dst.rows.indexOf(base) + 1; while (dst.rows[k2] && base.pzSplit && dst.rows[k2].pzDe === base.pzSplit) ult = dst.rows[k2++]; }
-    fila = { lote:'', campo:'', codigo:'', clp:'', pesoBruto:'', pesoPalet:'', jabas:'', obs:'' };
+    fila = { lote:'', campo:'', codigo:'', clp:'', pesoBruto:'', pesoPalet:'', jabas:'', obs:'', extra:1 };
     dst.rows.splice(dst.rows.indexOf(ult) + 1, 0, fila);
   }
   if (partido) {
@@ -7121,7 +7133,7 @@ function ekRenderPeso(){
           const pz = x.pz;
           if (pz && pz.d && pz.d.jabas && j && +pz.d.jabas !== j && !x.pzDe && x.jabOrig == null) w.push(`El rótulo dice ${pz.d.jabas} jabas.`);
           const ft = pz ? `<button class="wft" data-pz="${esc(pz.id)}" aria-label="Fotos del pallet">${pz.mini ? `<img src="${pz.mini}" alt="">` : ico('camera', 'ico-sm')}<i class="${pz.peso == null ? 'bad' : ''}"></i></button>` : '<span class="wft"></span>';
-          return `<div class="wcard ${w.length ? 'warn' : b ? 'done' : ''} ${pz && pz.id === flash ? 'pzflash' : ''}" data-g="${key}" data-row="${o.k}">
+          return `<div class="wcard ${w.length ? 'warn' : b ? 'done' : ''} ${x.extra ? 'extra' : ''} ${pz && pz.id === flash ? 'pzflash' : ''}" data-g="${key}" data-row="${o.k}">
             <div class="flds wf${jr}">${ft}<input data-f="pesoBruto" inputmode="decimal" type="number" step="0.1" value="${esc(x.pesoBruto || '')}" placeholder="0" aria-label="Peso bruto">
               <input data-f="pesoPalet" inputmode="decimal" type="number" step="0.1" value="${esc(x.pesoPalet || '')}" placeholder="0" aria-label="Parihuela">
               <input data-f="jabas" inputmode="numeric" type="number" value="${esc(x.jabas || '')}" placeholder="0" aria-label="Jabas">
@@ -7167,7 +7179,7 @@ function ekRenderPeso(){
   });
   el.querySelectorAll('[data-addrow]').forEach(b => b.onclick = () => {
     const g = gDe(b), rows = getHojaRows(g), k = +b.dataset.after;
-    rows.splice(k + 1, 0, { lote:'', campo:'', codigo:'', clp:'', pesoBruto:'', pesoPalet:'', jabas:'', obs:'' });
+    rows.splice(k + 1, 0, { lote:'', campo:'', codigo:'', clp:'', pesoBruto:'', pesoPalet:'', jabas:'', obs:'', extra:1 });
     ekRegroup(rows, g); g.hojaPesoOverride = rows; ekSave(); ekRenderPeso();
   });
   el.querySelectorAll('[data-clrrow]').forEach(b => b.onclick = () => {
@@ -7212,7 +7224,8 @@ function ekPzTextoWa(r, g){
   let m = f.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/); if (m) dm = `${m[3].padStart(2, '0')}/${m[2].padStart(2, '0')}`;
   else if ((m = f.match(/^(\d{1,2})[\/.-](\d{1,2})/))) dm = `${m[1].padStart(2, '0')}/${m[2].padStart(2, '0')}`;
   else { const d = new Date(r.created || Date.now()); dm = `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`; }
-  return `${r.codigo}/ ${g.numeroViaje ? g.numeroViaje + '° VIAJE' : 'VIAJE'} - ${dm}`;
+  const vj = r.pzViaje || g.numeroViaje;
+  return `${r.codigo}/ ${vj ? vj + '° VIAJE' : 'VIAJE'} - ${dm}`;
 }
 const EK_PZ_PROV = { FF:'ff', DB:'db', POB:'pob', SRX:'srx', VA:'va', AF:'af' };
 // pallets con fotos, en el orden de la hoja, con sus datos completos (lo leído + lo de la hoja)
@@ -7228,7 +7241,7 @@ function ekPzParaEnviar(recs){
         if (!f.pz) return;
         const p = f.pz, d = p.d || {};
         out.push({ p, texto:ekPzTextoWa(r, g), prov:EK_PZ_PROV[r.codigo] || '', peso:f.pesoBruto !== '' && f.pesoBruto != null ? +f.pesoBruto : p.peso, tara:f.pesoPalet !== '' && f.pesoPalet != null ? +f.pesoPalet : '', t:p.t,
-          rot:{ viaje:g.numeroViaje || '', correlativo:d.correlativo || corr, n:d.n || k + 1, total:d.total || filas.length, lote:lt.lote || d.lote || '', variedad:lt.variedad || d.variedad || '', jabas:+f.jabas || d.jabas || '', guia:g.numero_guia || '' } });
+          rot:{ viaje:r.pzViaje || g.numeroViaje || '', correlativo:d.correlativo || corr, n:d.n || k + 1, total:d.total || filas.length, lote:lt.lote || d.lote || '', variedad:lt.variedad || d.variedad || '', jabas:+f.jabas || d.jabas || '', guia:g.numero_guia || '' } });
       });
     });
   }));
@@ -7961,13 +7974,13 @@ function ekPzReemplazar(p){
   s.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { ekCloseSheet(); ekPzPartir(p, dst, filas[+b.dataset.i]); });
   s.querySelector('#rpN').onclick = () => {
     ekCloseSheet(); ekPzSoltar(p.id); delete p.sin;
-    const ult = filas[filas.length - 1], f = { lote:'', campo:'', codigo:'', clp:'', pesoBruto:p.peso != null ? String(p.peso) : '', pesoPalet:p.tara !== '' && p.tara != null ? String(p.tara) : '', jabas:String(jm), obs:'', pz:p };
+    const ult = filas[filas.length - 1], f = { extra:1, lote:'', campo:'', codigo:'', clp:'', pesoBruto:p.peso != null ? String(p.peso) : '', pesoPalet:p.tara !== '' && p.tara != null ? String(p.tara) : '', jabas:String(jm), obs:'', pz:p };
     dst.rows.splice(dst.rows.indexOf(ult) + 1, 0, f); ekRegroup(dst.rows, dst.g); dst.g.hojaPesoOverride = dst.rows; ekSave(); ekPzAviso(p);
   };
 }
 function ekPzPartir(p, dst, T){
   ekPzSoltar(p.id); delete p.sin;
-  const rows = dst.rows, jm = p.jabasMano, nueva = () => ({ lote:'', campo:'', codigo:'', clp:'', pesoBruto:'', pesoPalet:'', jabas:'', obs:'' });
+  const rows = dst.rows, jm = p.jabasMano, nueva = () => ({ lote:'', campo:'', codigo:'', clp:'', pesoBruto:'', pesoPalet:'', jabas:'', obs:'', extra:1 });
   const base = T.pzDe ? (rows.find(f => f.pzSplit === T.pzDe) || T) : T;
   if (base.jabOrig == null) base.jabOrig = parseInt(base.jabas, 10) || 0;
   if (!base.pzSplit) base.pzSplit = uid();
@@ -8324,7 +8337,7 @@ async function ekCam(ids, dest){
     </div>
     <div id="pzToast"></div>
     <div class="cm-err" id="cmErr" hidden></div><input type="file" id="cmFile" accept="image/*" hidden>`, { up:true });
-  $id('cmFin').onclick = () => ekClose('ekcam');
+  $id('cmFin').onclick = () => { if (EKCAM.s && EKCAM.s.dest) ekClose('ekcam'); else ekCamFin(); };
   $id('cmHoja').onclick = () => ekClose('ekcam');
   $id('cmSh').onclick = () => ekCamDisparar();
   $id('cmOk').onclick = () => ekCamListo();
@@ -8516,7 +8529,7 @@ async function ekCamPedir(C){
 /* =====================================================================
    EUREKA 11.3 — Pesos: mover filas manteniendo presionado (dentro de su lote)
    ===================================================================== */
-const EK_FILA_DATOS = ['pesoBruto', 'pesoPalet', 'jabas', 'jarras', 'pz', 'pzDe', 'pzSplit', 'jabOrig'];
+const EK_FILA_DATOS = ['pesoBruto', 'pesoPalet', 'jabas', 'jarras', 'pz', 'pzDe', 'pzSplit', 'jabOrig', 'extra'];
 function ekPesoArrastre(recs){
   const body = $id('psBody'); if (!body) return;
   let st = null;
@@ -8569,6 +8582,154 @@ function ekPesoArrastre(recs){
   body.addEventListener('touchcancel', fin);
   body.addEventListener('contextmenu', e => { if (st) e.preventDefault(); });
   // con mouse / S Pen (mantener presionado también)
+  body.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'touch') return;
+    const c = e.target.closest('.wcard'); if (!c || e.target.closest('button')) return;
+    st = { card:c, x0:e.clientX, y0:e.clientY, drag:false, timer:setTimeout(empezar, 450) };
+  });
+  body.addEventListener('pointermove', e => { if (!st || e.pointerType === 'touch') return; if (!st.drag) { if (Math.abs(e.clientY - st.y0) > 8) { clearTimeout(st.timer); st = null; } return; } mover(e.clientY); });
+  body.addEventListener('pointerup', e => { if (e.pointerType !== 'touch') fin(); });
+}
+/* =====================================================================
+   EUREKA 11.4 — viaje al terminar, nombre de la hoja, pallets añadidos y mover filas entre lotes
+   ===================================================================== */
+function ekViajeDe(recs){ const r0 = recs[0] || {}; return String(r0.pzViaje || ((r0.guias || [])[0] || {}).numeroViaje || '1'); }
+function ekNombreHoja(recs){
+  const f = String(ekFechaImpTexto()).split('/');
+  return `Peso ${recs[0].codigo} - ${ekViajeDe(recs)}° VIAJE - ${String(f[0] || '').padStart(2, '0')}.${String(f[1] || '').padStart(2, '0')}.pdf`;
+}
+function ekViajeUI(recs){
+  const v = ekViajeDe(recs);
+  return `<div class="vj"><div class="fx-l">${ico('layers', 'ico-sm')}Viaje</div>
+    <div class="vj-b">${[1, 2, 3, 4, 5, 6].map(n => `<button data-vj="${n}" class="${String(n) === v ? 'on' : ''}">${n}°</button>`).join('')}</div>
+    <span class="fx-v">Se guarda como <b id="vjN">${esc(ekNombreHoja(recs))}</b></span></div>`;
+}
+function ekViajeWire(d, recs){
+  const pinta = () => { const n = d.querySelector('#vjN'); if (n) n.textContent = ekNombreHoja(recs); };
+  d.querySelectorAll('[data-vj]').forEach(b => b.onclick = () => {
+    recs.forEach(r => { r.pzViaje = b.dataset.vj; }); ekSave(); ekVibrar();
+    d.querySelectorAll('[data-vj]').forEach(x => x.classList.toggle('on', x === b)); pinta();
+  });
+  d.querySelectorAll('[data-fx]').forEach(b => b.addEventListener('click', () => setTimeout(pinta, 0)));
+  const fd = d.querySelector('#fxDate'); if (fd) fd.addEventListener('change', () => setTimeout(pinta, 0));
+}
+/* FIN de la cámara: se elige el número de viaje y se cierra */
+function ekCamFin(){
+  const C = EKCAM.s; if (!C) return;
+  const recs = C.ids.map(ekRec).filter(Boolean), v = ekViajeDe(recs);
+  const d = ekSheet(`<div class="sh"><div><h3>Terminar pesaje</h3><p>${esc(recs.map(r => r.guias.map(g => g.numero_guia).join(', ')).join(', '))}</p></div><button class="ibtn" id="fnX" aria-label="Cerrar">${ico('x')}</button></div>
+    <div class="fx-l" style="margin:2px 2px 10px">¿Qué viaje es?</div>
+    <div class="vj-b grande">${[1, 2, 3, 4, 5, 6, 7, 8].map(n => `<button data-vj="${n}" class="${String(n) === v ? 'on' : ''}">${n}°</button>`).join('')}</div>
+    <button class="k-btn pri" id="fnOk" style="width:100%;margin-top:14px">${ico('check', 'ico-sm')}Terminar</button>`);
+  let elegido = v;
+  d.querySelector('#fnX').onclick = () => ekCloseSheet();
+  d.querySelectorAll('[data-vj]').forEach(b => b.onclick = () => { elegido = b.dataset.vj; ekVibrar(); d.querySelectorAll('[data-vj]').forEach(x => x.classList.toggle('on', x === b)); });
+  d.querySelector('#fnOk').onclick = () => { recs.forEach(r => { r.pzViaje = elegido; }); ekSave(); ekCloseSheet(); setTimeout(() => ekClose('ekcam'), 120); };
+}
+
+/* Mover filas (pallets) manteniendo presionado — también de un lote a otro (dentro de la misma guía).
+   El encabezado del lote (correlativo, lote, CLP) se queda siempre en la 1.ª fila de su lote. */
+const EK_FILA_CAB = ['li', 'lote', 'campo', 'codigo', 'clp', 'correlativoCode', 'varAbbr', 'correlManual'];
+function ekFilaMover(g, rows, src, dstGrupo, pos){
+  // dstGrupo: filas visibles del lote destino (objetos); pos: lugar dentro de ese lote
+  const grupos = pfHojaGrupos(rows), gSrc = grupos.find(gr => gr.filas.includes(src));
+  const vis = gr => gr.filas.filter(f => !(f.groupEnd && pfFilaVacia(f) && gr.filas.length > 1));
+  const datos = {}; EK_FILA_DATOS.forEach(k => { if (src[k] !== undefined) datos[k] = src[k]; });
+  const srcVis = vis(gSrc);
+  // 1) sale del lote de origen
+  if (srcVis.length > 1) {
+    if (srcVis[0] === src) { const sig = srcVis[1]; EK_FILA_CAB.forEach(k => { if (src[k] !== undefined) sig[k] = src[k]; }); }
+    rows.splice(rows.indexOf(src), 1);
+  } else { EK_FILA_DATOS.forEach(k => { delete src[k]; }); src.pesoBruto = ''; src.pesoPalet = ''; src.jabas = ''; }
+  // 2) entra al lote de destino
+  const nueva = Object.assign({ lote:'', campo:'', codigo:'', clp:'', pesoBruto:'', pesoPalet:'', jabas:'', obs:'' }, datos);
+  const dst = dstGrupo.filter(f => rows.includes(f));
+  if (!dst.length) return;
+  if (pos <= 0) {
+    rows.splice(rows.indexOf(dst[0]), 0, nueva);
+    EK_FILA_CAB.forEach(k => { if (dst[0][k] !== undefined) { nueva[k] = dst[0][k]; } });
+    EK_FILA_CAB.forEach(k => { if (k === 'li') delete dst[0].li; else if (dst[0][k] !== undefined) dst[0][k] = ''; });
+  } else rows.splice(rows.indexOf(dst[Math.min(pos, dst.length) - 1]) + 1, 0, nueva);
+  return nueva;
+}
+function ekPesoArrastre(recs){
+  const body = $id('psBody'); if (!body) return;
+  let st = null;
+  const fin = () => { if (!st) return; clearTimeout(st.timer); const s2 = st; st = null; if (s2.drag) soltar(s2); };
+  function empezar(){
+    if (!st) return;
+    const gk = st.card.dataset.g, cards = [...body.querySelectorAll(`.wcard[data-g="${gk}"]`)];
+    if (cards.length < 2) { st = null; return; }
+    const a = document.activeElement; if (a && body.contains(a)) a.blur();
+    st.cards = cards; st.rects = cards.map(c => c.getBoundingClientRect()); st.top0 = body.scrollTop; st.drag = true;
+    st.ins = document.createElement('div'); st.ins.className = 'ins-line'; body.appendChild(st.ins);
+    body.classList.add('ordenando'); st.card.classList.add('arrastre');
+    try { navigator.vibrate && navigator.vibrate(25); } catch (e) {}
+    mover(st.y0);
+  }
+  // dónde caería: antes de qué tarjeta (o al final de qué lote)
+  function destino(y){
+    const ds = body.scrollTop - st.top0, otras = st.cards.map((c, i) => ({ c, r:st.rects[i] })).filter(o => o.c !== st.card);
+    const yy = y + ds;   // coordenada en la lista original
+    let i = otras.findIndex(o => yy < o.r.top + o.r.height / 2);
+    if (i === -1) i = otras.length;
+    const antes = otras[i - 1], desp = otras[i];
+    const wlDe = c => c.closest('.wl');
+    let wl, ref, pos;
+    if (antes && desp && wlDe(antes.c) !== wlDe(desp.c)) {   // entre dos lotes: el más cercano
+      const cerca = (yy - antes.r.bottom) < (desp.r.top - yy);
+      if (cerca) { wl = wlDe(antes.c); ref = { y:antes.r.bottom + 3 }; } else { wl = wlDe(desp.c); ref = { y:desp.r.top - 3 }; }
+    } else if (desp) { wl = wlDe(desp.c); ref = { y:desp.r.top - 3 }; } else { wl = wlDe(antes.c); ref = { y:antes.r.bottom + 3 }; }
+    const enLote = otras.filter(o => wlDe(o.c) === wl);
+    pos = enLote.filter(o => o.r.top + o.r.height / 2 < yy).length;
+    return { wl, pos, y:ref.y - ds };
+  }
+  function mover(y){
+    const dy = y - st.y0;
+    st.card.style.transform = `translateY(${dy}px) scale(1.03)`;
+    const d = destino(y); st.dest = d;
+    const rb = body.getBoundingClientRect();
+    st.ins.style.top = (d.y - rb.top + body.scrollTop - 2) + 'px';
+    const clave = d.wl && (d.wl.dataset.k || (d.wl.dataset.k = Math.random().toString(36).slice(2))) + ':' + d.pos;
+    if (clave !== st.clave) { st.clave = clave; try { navigator.vibrate && navigator.vibrate(8); } catch (e) {} }
+    body.querySelectorAll('.wl.destino').forEach(x => { if (x !== d.wl) x.classList.remove('destino'); });
+    if (d.wl && d.wl !== st.card.closest('.wl')) d.wl.classList.add('destino');
+    if (y < rb.top + 50) body.scrollTop -= 12; else if (y > rb.bottom - 50) body.scrollTop += 12;
+  }
+  function soltar(s2){
+    body.classList.remove('ordenando'); s2.card.classList.remove('arrastre'); s2.card.style.transform = '';
+    if (s2.ins) s2.ins.remove(); body.querySelectorAll('.wl.destino').forEach(x => x.classList.remove('destino'));
+    const d = s2.dest; if (!d || !d.wl) return;
+    const [ri, gi] = String(s2.card.dataset.g).split('.'), g = recs[+ri].guias[+gi], rows = getHojaRows(g);
+    const src = rows[+s2.card.dataset.row];
+    const filasDe = wl => [...wl.querySelectorAll('.wcard')].map(c => rows[+c.dataset.row]);
+    const wlSrc = s2.card.closest('.wl');
+    let movida = src;
+    if (d.wl === wlSrc) {   // mismo lote: se reordenan los datos
+      const filas = filasDe(wlSrc), from = filas.indexOf(src), to = d.pos;
+      if (to === from) return;
+      const datos = filas.map(f => { const o = {}; EK_FILA_DATOS.forEach(k => { if (f[k] !== undefined) o[k] = f[k]; }); return o; });
+      const [mv] = datos.splice(from, 1); datos.splice(to, 0, mv);
+      filas.forEach((f, i) => { EK_FILA_DATOS.forEach(k => { delete f[k]; }); Object.assign(f, datos[i]); ['pesoBruto', 'pesoPalet', 'jabas'].forEach(k => { if (f[k] === undefined) f[k] = ''; }); });
+      movida = filas[to];
+    } else movida = ekFilaMover(g, rows, src, filasDe(d.wl), d.pos) || src;   // a otro lote
+    ekRegroup(rows, g); g.hojaPesoOverride = rows; ekSave();
+    ekRenderPeso();
+    const c = $id('peso').querySelector(`.wcard[data-g="${s2.card.dataset.g}"][data-row="${rows.indexOf(movida)}"]`); if (c) c.classList.add('pzflash');
+  }
+  body.addEventListener('touchstart', e => {
+    const c = e.target.closest('.wcard'); if (!c || e.target.closest('button') || e.touches.length > 1) return;
+    const t = e.touches[0];
+    st = { card:c, x0:t.clientX, y0:t.clientY, drag:false, timer:setTimeout(empezar, 450) };
+  }, { passive:true });
+  body.addEventListener('touchmove', e => {
+    if (!st) return; const t = e.touches[0];
+    if (!st.drag) { if (Math.abs(t.clientY - st.y0) > 8 || Math.abs(t.clientX - st.x0) > 8) { clearTimeout(st.timer); st = null; } return; }
+    e.preventDefault(); mover(t.clientY);
+  }, { passive:false });
+  body.addEventListener('touchend', e => { if (st && st.drag) e.preventDefault(); fin(); }, { passive:false });
+  body.addEventListener('touchcancel', fin);
+  body.addEventListener('contextmenu', e => { if (st) e.preventDefault(); });
   body.addEventListener('pointerdown', e => {
     if (e.pointerType === 'touch') return;
     const c = e.target.closest('.wcard'); if (!c || e.target.closest('button')) return;
