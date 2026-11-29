@@ -199,6 +199,29 @@ public class CamaraNativa implements TextureView.SurfaceTextureListener {
         tv.setTransform(m);
     }
 
+    public interface ConBitmap { void listo(Bitmap b); void error(String e); }
+    /** Lo que se ve en pantalla, sin estirar, con el lado mayor = 'lado' (se entrega en el hilo de la cámara). */
+    public void captura(final int lado, final ConBitmap cb) {
+        act.runOnUiThread(new Runnable() { public void run() {
+            try {
+                int vw = tv.getWidth(), vh = tv.getHeight();
+                if (!tv.isAvailable() || vw == 0 || dev == null || prev == null) { cb.error("sin imagen"); return; }
+                int rot = act.getWindowManager().getDefaultDisplay().getRotation();
+                boolean vertical = rot == Surface.ROTATION_0 || rot == Surface.ROTATION_180;
+                boolean gira = (sensorOri == 90 || sensorOri == 270) == vertical;
+                float bw = gira ? prev.getHeight() : prev.getWidth(), bh = gira ? prev.getWidth() : prev.getHeight();
+                float esc = Math.max(vw / bw, vh / bh), visW = vw / esc, visH = vh / esc;
+                float k = Math.min(1f, (float) lado / Math.max(visW, visH));
+                int BW = Math.max(1, Math.round(bw * k)), BH = Math.max(1, Math.round(bh * k));
+                Bitmap full = tv.getBitmap(BW, BH);
+                if (full == null) { cb.error("sin imagen"); return; }
+                int cw = Math.max(1, Math.min(BW, Math.round(visW * k))), chh = Math.max(1, Math.min(BH, Math.round(visH * k)));
+                final Bitmap b = (cw == BW && chh == BH) ? full : Bitmap.createBitmap(full, (BW - cw) / 2, (BH - chh) / 2, cw, chh);
+                if (h != null) h.post(new Runnable() { public void run() { cb.listo(b); } }); else cb.listo(b);
+            } catch (Throwable e) { cb.error(String.valueOf(e)); }
+        } });
+    }
+
     /** Un cuadro de lo que se ve (en el tamaño de la pantalla, reducido a 'lado'), en JPEG base64. */
     public void cuadro(final String id, final int lado, final boolean foto) {
         act.runOnUiThread(new Runnable() { public void run() {

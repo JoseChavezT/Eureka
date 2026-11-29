@@ -432,6 +432,12 @@ public class MainActivity extends Activity {
         camara.iniciar();
     }
 
+    private void camEv(final String tipo, final String json) {
+        runOnUiThread(new Runnable() { public void run() {
+            web.evaluateJavascript("window.__ekCamEv && window.__ekCamEv(" + JSONObject.quote(tipo) + "," + json + ")", null);
+        } });
+    }
+
     private TextRecognizer lectorTexto;
     private synchronized TextRecognizer lector() {
         if (lectorTexto == null) {
@@ -655,6 +661,58 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void camaraLinterna(boolean on) { camara.linterna(on); }
         @JavascriptInterface public void camaraCuadro(String id, int lado) { camara.cuadro(id, lado, false); }
         @JavascriptInterface public void camaraFoto(String id) { camara.cuadro(id, 4096, true); }
+        /* Lectura en vivo SIN viajes de ida y vuelta (como el APK): el cuadro se lee aquí con ML Kit
+           (todo o solo la zona del rótulo) y a la página llegan las líneas + una imagen chica.
+           roi = "x,y,w,h" en coordenadas del cuadro ('lado'); ladoImg = tamaño de la imagen que se manda. */
+        @JavascriptInterface public void camaraLeer(final String id, final int lado, final boolean ocr, final String roi, final int ladoImg, final int calidad) {
+            camara.captura(lado, new CamaraNativa.ConBitmap() {
+                public void error(String e) { camEv("leer", "{\"id\":" + JSONObject.quote(id) + ",\"error\":" + JSONObject.quote(e) + "}"); }
+                public void listo(final Bitmap b) {
+                    try {
+                        final int W = b.getWidth(), H = b.getHeight();
+                        String b64 = "";
+                        if (ladoImg > 0) {
+                            float k = Math.min(1f, (float) ladoImg / Math.max(W, H));
+                            Bitmap sm = k < 1f ? Bitmap.createScaledBitmap(b, Math.max(1, Math.round(W * k)), Math.max(1, Math.round(H * k)), true) : b;
+                            java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream();
+                            sm.compress(Bitmap.CompressFormat.JPEG, calidad > 0 ? calidad : 75, o);
+                            b64 = Base64.encodeToString(o.toByteArray(), Base64.NO_WRAP);
+                            if (sm != b) sm.recycle();
+                        }
+                        final String img = b64;
+                        if (!ocr) { camEv("leer", "{\"id\":" + JSONObject.quote(id) + ",\"w\":" + W + ",\"h\":" + H + ",\"b64\":\"" + img + "\"}"); b.recycle(); return; }
+                        int rx = 0, ry = 0; Bitmap src = b;
+                        if (roi != null && roi.length() > 0) {
+                            String[] q = roi.split(",");
+                            rx = Math.max(0, (int) Float.parseFloat(q[0])); ry = Math.max(0, (int) Float.parseFloat(q[1]));
+                            int rw = Math.min(W - rx, (int) Float.parseFloat(q[2])), rh = Math.min(H - ry, (int) Float.parseFloat(q[3]));
+                            if (rw > 20 && rh > 20) src = Bitmap.createBitmap(b, rx, ry, rw, rh); else { rx = 0; ry = 0; }
+                        }
+                        final int ox = rx, oy = ry; final Bitmap fuente = src; final long t0 = System.currentTimeMillis();
+                        lector().process(InputImage.fromBitmap(fuente, 0))
+                            .addOnSuccessListener(new OnSuccessListener<Text>() { public void onSuccess(Text t) {
+                                try {
+                                    JSONArray ls = new JSONArray();
+                                    for (Text.TextBlock bl : t.getTextBlocks()) for (Text.Line ln : bl.getLines()) {
+                                        Rect r = ln.getBoundingBox(); if (r == null) continue;
+                                        JSONObject o2 = new JSONObject();
+                                        o2.put("text", ln.getText());
+                                        o2.put("x", r.left + ox); o2.put("y", r.top + oy); o2.put("w", r.width()); o2.put("h", r.height());
+                                        Point[] cp = ln.getCornerPoints();
+                                        if (cp != null && cp.length == 4) { JSONArray qq = new JSONArray(); for (Point pt : cp) { JSONArray xy = new JSONArray(); xy.put(pt.x + ox); xy.put(pt.y + oy); qq.put(xy); } o2.put("cp", qq); }
+                                        ls.put(o2);
+                                    }
+                                    camEv("leer", "{\"id\":" + JSONObject.quote(id) + ",\"w\":" + W + ",\"h\":" + H + ",\"ms\":" + (System.currentTimeMillis() - t0) + ",\"lineas\":" + ls.toString() + ",\"b64\":\"" + img + "\"}");
+                                } catch (Exception e) { camEv("leer", "{\"id\":" + JSONObject.quote(id) + ",\"error\":\"json\"}"); }
+                                if (fuente != b) fuente.recycle(); b.recycle();
+                            } })
+                            .addOnFailureListener(new OnFailureListener() { public void onFailure(Exception e) {
+                                camEv("leer", "{\"id\":" + JSONObject.quote(id) + ",\"error\":" + JSONObject.quote(String.valueOf(e.getMessage())) + ",\"b64\":\"" + img + "\",\"w\":" + W + ",\"h\":" + H + "}");
+                            } });
+                    } catch (Throwable e) { camEv("leer", "{\"id\":" + JSONObject.quote(id) + ",\"error\":" + JSONObject.quote(String.valueOf(e)) + "}"); }
+                }
+            });
+        }
 
         @JavascriptInterface
         public void ocr(final String id, final String b64) {

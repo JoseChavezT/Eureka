@@ -8509,9 +8509,9 @@ function ekCamIniciarNat(C){
       const zs = [1, 2, 3, 5, 10].filter(z => z >= Math.min(1, C.zMin) && z <= C.zMax), zz = $id('cmZ');
       if (zz && zs.length > 1) { zz.innerHTML = zs.map(n => `<button data-z="${n}" class="${n === 1 ? 'on' : ''}">${n}×</button>`).join(''); zz.querySelectorAll('[data-z]').forEach(b => b.onclick = () => { ekCamZoom(+b.dataset.z); ekVibrar(); }); }
       ekCamZoom(C.paso === 'bal' ? ekCamZoomBal() : 1);
-      clearInterval(C.vivo); C.vivo = setInterval(() => ekCamPedir(C), 200);   // un ciclo cada 200 ms (APK)
+      clearInterval(C.vivo); C.vivo = setInterval(() => ekCamPedir(C), 110);   // pide el siguiente apenas llega el anterior
     } else if (t === 'error') ekCamError(d.msg || 'Error de cámara');
-    else if (t === 'cuadro' || t === 'foto') { const f = C.esp.get(d.id); if (f) { C.esp.delete(d.id); f(d); } }
+    else if (t === 'cuadro' || t === 'foto' || t === 'leer') { const f = C.esp.get(d.id); if (f) { C.esp.delete(d.id); f(d); } }
   };
   try { EurekaAndroid.camaraIniciar(); } catch (e) { ekCamError('No se pudo abrir la cámara: ' + e); }
 }
@@ -8746,6 +8746,70 @@ function ekPesoArrastre(recs){
   });
   body.addEventListener('pointermove', e => { if (!st || e.pointerType === 'touch') return; if (!st.drag) { if (Math.abs(e.clientY - st.y0) > 8) { clearTimeout(st.timer); st = null; } return; } mover(e.clientY); });
   body.addEventListener('pointerup', e => { if (e.pointerType !== 'touch') fin(); });
+}
+/* =====================================================================
+   EUREKA 11.8 — Lectura en vivo más rápida: el cuadro se lee con ML Kit en Android
+   (sin ir y volver con JPEG). A la página solo llegan las líneas + una miniatura.
+   ===================================================================== */
+async function ekCamPedir(C){
+  if (C.pidiendo || EKCAM.s !== C) return;
+  if (C.ocupado || C.paso === 'fin' || document.querySelector('.sheet,.dlg-scrim')) { ekCamVivo(C); return; }
+  C.pidiendo = true;
+  try {
+    const A = window.EurekaAndroid;
+    if (A.camaraLeer && !C.natLeerOff) {
+      const rot = C.paso === 'rot' && !(C.dest && C.dest.tipo !== 'rot');
+      const roi = rot && C.roi ? [C.roi.x, C.roi.y, C.roi.w, C.roi.h].map(Math.round).join(',') : '';
+      const d = await new Promise(res => {
+        const id = 'l' + (++C.nq); C.esp.set(id, res);
+        setTimeout(() => { if (C.esp.has(id)) { C.esp.delete(id); res({ error:'tiempo' }); } }, 5000);
+        try { A.camaraLeer(id, 1280, rot, roi, rot ? 320 : 960, rot ? 70 : 80); } catch (e) { C.esp.delete(id); res({ error:String(e) }); }
+      });
+      if (rot && d && d.error && !d.lineas) { C.leerFalla = (C.leerFalla || 0) + 1; if (C.leerFalla >= 3) C.natLeerOff = true; }
+      if (d && d.b64 && EKCAM.s === C && !C.ocupado) {
+        const cv = $id('cmV'); await ekB64Canvas(d, cv);
+        if (rot) { cv.videoWidth = d.w; cv.videoHeight = d.h; C.natL = { lineas:d.lineas || [], ms:d.ms }; }
+        else { cv.videoWidth = cv.width; cv.videoHeight = cv.height; }
+        ekCamVivo(C);
+      }
+    } else {
+      const d = await ekCamPedirNat(C, false, 1280);
+      if (d && d.b64 && EKCAM.s === C && !C.ocupado) { const cv = $id('cmV'); await ekB64Canvas(d, cv); cv.videoWidth = cv.width; cv.videoHeight = cv.height; ekCamVivo(C); }
+    }
+  } catch (e) { console.error(e); }
+  finally { C.pidiendo = false; }
+}
+// zona del rótulo para la próxima lectura + lo que el APK hace con el texto
+function ekCamLineas(C, items, W, H){
+  const c0 = PFRotulo.buscarCorrelativo(items);
+  if (c0 && c0.item) { const it = c0.item, L = it.w, cx = it.x + it.w / 2, cy = it.y + it.h / 2, r = 1.45 * L;
+    const x = Math.max(0, cx - r), y = Math.max(0, cy - r), x1 = Math.min(W, cx + r), y1 = Math.min(H, cy + r);
+    C.roi = (x1 - x) * (y1 - y) < W * H * .7 ? { x, y, w:x1 - x, h:y1 - y } : null; C.roiF = 0; }
+  else if (++C.roiF >= 2) C.roi = null;
+  C.ultTexto = { t:items, ts:Date.now() };
+  ekCamTexto(C, items);
+}
+async function ekCamVivoRot(C){
+  if (C.nat && C.natL) {   // ya leído en Android
+    const L = C.natL; C.natL = null; const v = $id('cmV'); if (!v || !window.PFRotulo) return;
+    ekCamLineas(C, L.lineas.map(l => ({ text:String(l.text || ''), x:l.x, y:l.y, w:l.w, h:l.h, cp:l.cp })), v.videoWidth, v.videoHeight);
+    return;
+  }
+  if (C.nat && !C.natLeerOff && window.EurekaAndroid && EurekaAndroid.camaraLeer) return;
+  if (C.vrBusy || (C.dest && C.dest.tipo !== 'rot') || !window.PFRotulo || EKOCR.ocupado()) return;
+  const v = $id('cmV'); if (!v || !v.videoWidth) return;
+  const W = v.videoWidth, H = v.videoHeight, z = C.roi;
+  const R = z || { x:0, y:0, w:W, h:H };
+  C.vrBusy = true;
+  try {
+    const L = z ? (EKOCR.nativo() ? 960 : 736) : (EKOCR.nativo() ? 1280 : 1200);
+    const rc = ekRecorte(v, R, L);
+    const m = await EKOCR.leer(rc.img, { rapido:true, lado:L });
+    if (m.error) ekCamAviso('Lector de texto: ' + m.error); else { const av = $id('cmAviso'); if (av) av.remove(); }
+    if (EKCAM.s !== C || C.paso !== 'rot' || C.ocupado) return;
+    ekCamLineas(C, (m.lineas || []).map(l => ({ text:l.text, x:R.x + l.x / rc.k, y:R.y + l.y / rc.k, w:l.w / rc.k, h:l.h / rc.k, cp:l.cp ? l.cp.map(p => [R.x + p[0] / rc.k, R.y + p[1] / rc.k]) : undefined })), W, H);
+  } catch (e) { console.error(e); }
+  finally { C.vrBusy = false; }
 }
 /* ============================================================
    ARRANQUE
