@@ -1256,6 +1256,30 @@ html.ek-camnat #ekcam{background:transparent!important}
 @keyframes undoT{to{transform:scaleX(0)}}
 .wl-a .wl-l{font-family:var(--display);font-size:17px;font-weight:900;letter-spacing:-.01em;color:var(--fg);line-height:1.15}
 .wl-a small{font-size:12px!important;font-weight:600!important;color:var(--mut)!important}
+/* S Pen */
+.pen-foco{position:fixed;inset:0;z-index:9990;pointer-events:none;opacity:0;transition:opacity .35s;background:radial-gradient(circle 150px at var(--px,50%) var(--py,50%),transparent 0,transparent 55%,rgba(0,0,0,.6) 100%)}
+.pen-foco.on{opacity:1}
+.pen-brillo{filter:brightness(1.25) saturate(1.15);position:relative;z-index:9991}
+/* onda al tocar */
+.ek-ondea{overflow:hidden}
+.ek-onda{position:absolute;border-radius:50%;pointer-events:none;background:radial-gradient(circle,rgba(255,255,255,.22) 0,rgba(255,255,255,.08) 45%,transparent 70%);transform:scale(.05);opacity:1;animation:ekOnda .6s cubic-bezier(.2,.8,.2,1) forwards}
+@keyframes ekOnda{to{transform:scale(1);opacity:0}}
+/* paneles: contenido en cascada */
+.sheet>*:not(.grab){animation:ekSube .38s cubic-bezier(.2,.8,.2,1) both}
+.sheet>*:nth-child(2){animation-delay:.03s}.sheet>*:nth-child(3){animation-delay:.06s}.sheet>*:nth-child(4){animation-delay:.09s}.sheet>*:nth-child(5){animation-delay:.12s}.sheet>*:nth-child(6){animation-delay:.15s}.sheet>*:nth-child(n+7){animation-delay:.18s}
+@keyframes ekSube{from{opacity:0;transform:translateY(14px)}}
+/* filas de Pesos al abrir */
+.wcard.entra{animation:ekFila .42s cubic-bezier(.2,.8,.2,1) both}
+@keyframes ekFila{from{opacity:0;transform:translateX(-18px) scale(.98)}}
+/* color de la fila */
+.lc-pick{margin-top:10px;padding:12px;border-radius:16px;background:var(--s1);border:1px solid var(--line)}
+.lc-pick>span{display:block;font-size:13.5px;color:var(--fg2);margin-bottom:10px}
+.lc-sw{display:flex;flex-wrap:wrap;gap:8px}
+.lc-sw button,.lc-mas{width:34px;height:34px;border-radius:50%;background:var(--c);border:2px solid var(--line2);display:grid;place-items:center;font-size:12px;font-weight:800;color:var(--mut);position:relative;transition:transform .2s var(--k-spring)}
+.lc-sw button.on{border-color:var(--fg);transform:scale(1.12);box-shadow:0 0 12px var(--c)}
+.lc-mas input{position:absolute;inset:0;opacity:0;width:100%;height:100%}
+.lr-list.zebra .lr{background-image:linear-gradient(90deg,color-mix(in srgb,var(--lc,transparent) 20%,transparent),transparent 75%)}
+.wl{background-image:linear-gradient(90deg,color-mix(in srgb,var(--lc,transparent) 9%,transparent),transparent 60%);border-radius:14px}
 #ekcam{z-index:35;background:#000;padding:0;color:#fff}
 #ekcam [hidden]{display:none!important}
 #ekcam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
@@ -5319,9 +5343,12 @@ function ekExtrasUI(){
       <button class="btn full" id="xShare">${ico('upload', 'ico-sm')}Enviar respaldo (WhatsApp, Drive…)</button></div>
     <div class="sec"><h4>Abrir guías desde otras apps</h4><div class="msgs"><div class="msg info"><span>En WhatsApp toca el PDF de la guía → <b>Abrir con</b> → <b>EUREKA</b>. También puedes usar <b>Compartir</b> → EUREKA (sirve con varios PDF o fotos a la vez). EUREKA detecta el proveedor y abre la revisión.</span></div></div></div>` : ''}
     <div class="sec"><h4>Sonido y vibración</h4>${sw('vibrar', 'Vibrar al tocar botones', 'Pequeña vibración de confirmación', false)}</div>
+    <div class="sec"><h4>S Pen</h4><div class="tm-sw" style="display:block"><span>Efecto al pasar el lápiz<small>Foco: se apaga el resto de la pantalla · Brillo: se ilumina lo que está bajo el lápiz</small></span>
+      <div class="ap-seg" style="margin-top:8px">${[['foco', 'Foco'], ['brillo', 'Brillo'], ['sin', 'Sin']].map(([k, t2]) => `<button data-spen="${k}" class="${(localStorage.getItem('ek:spenFx') || 'foco') === k ? 'on' : ''}">${t2}</button>`).join('')}</div></div></div>
     <div style="font-size:12px;color:var(--mut2);text-align:center">${ver ? 'App Android v' + esc(ver) + ' · ' : ''}EUREKA 1.1</div>`;
 }
 function ekExtrasWire(el){
+  el.querySelectorAll('[data-spen]').forEach(b => b.onclick = () => { try { localStorage.setItem('ek:spenFx', b.dataset.spen); } catch (e) {} el.querySelectorAll('[data-spen]').forEach(x => x.classList.toggle('on', x === b)); ekVibrar(); });
   el.querySelectorAll('[data-x]').forEach(i => i.onchange = () => { ekPrefSet(i.dataset.x, i.checked); ekExtrasAplicar(); if (i.dataset.x === 'autoresp' && i.checked) ekRespaldoAuto(); });
   if ($id('xShare')) $id('xShare').onclick = () => {
     try { const b64 = btoa(unescape(encodeURIComponent(ekRespaldoJSON()))); EurekaAndroid.shareFile(`eureka-respaldo-${ekTurnoISO()}.json`, 'application/json', b64); }
@@ -6330,8 +6357,14 @@ function ekEditarLote(rid, gi, li, despues){
       <div class="fld"><label>Peso guía (kg)</label><input class="inp num" id="elPeso" inputmode="decimal" value="${esc(l.peso || '')}"></div>
     </div>
     <label class="tm-sw" style="margin-top:12px"><span>Jarras<small>50 por pallet</small></span><input type="checkbox" id="elJar" ${l.jarras ? 'checked' : ''}></label>
+    <div class="lc-pick"><span>Color de la fila</span><div class="lc-sw">${['', '#8FBCD4', '#B9D88F', '#E8C07D', '#E89B9B', '#C3A6E8', '#7FD6C2', '#F2E27A', '#F3A6D0', '#9BB0FF', '#FFFFFF'].map(c => `<button data-lc="${c}" class="${((EK.state.loteColores || {})[ekNL(l.lote)] || '') === c ? 'on' : ''}" style="--c:${c || 'transparent'}" aria-label="${c ? 'Color ' + c : 'Automático'}">${c ? '' : 'A'}</button>`).join('')}<label class="lc-mas" style="--c:${(EK.state.loteColores || {})[ekNL(l.lote)] || '#444'}"><input type="color" id="elColor" value="${(EK.state.loteColores || {})[ekNL(l.lote)] || '#8FBCD4'}">+</label></div></div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px"><button class="k-btn" id="elDel" style="color:var(--red)">${ico('trash', 'ico-sm')}Quitar fila</button><button class="k-btn pri" id="elOk">${ico('check', 'ico-sm')}Guardar</button></div>`);
   const fin = () => { ekCloseSheet(); setTimeout(() => { ekRender(); if (despues) despues(); }, 160); };
+  const ponColor = c => { const m = EK.state.loteColores || (EK.state.loteColores = {}), k = ekNL(l.lote); if (c) m[k] = c; else delete m[k]; ekSave(); ekVibrar();
+    d.querySelectorAll('[data-lc]').forEach(x => x.classList.toggle('on', x.dataset.lc === (c || ''))); if ($id('detail') && typeof ekRenderDetail === 'function') ekRenderDetail(); if ($id('peso')) ekRenderPeso(); };
+  d.querySelectorAll('[data-lc]').forEach(b2 => b2.onclick = () => ponColor(b2.dataset.lc));
+  $id('elColor').oninput = e => { e.target.parentNode.style.setProperty('--c', e.target.value); };
+  $id('elColor').onchange = e => ponColor(e.target.value);
   $id('elX').onclick = () => { ekCloseSheet(); if (despues) setTimeout(despues, 160); };
   $id('elOk').onclick = () => {
     const antes = clone(l);
@@ -6569,6 +6602,7 @@ function ekLogo(codigo, cls){
 function ekFmtCorr(code){ const m = String(code || '').match(/^(.*[A-Z])0*(\d+)$/); return m ? `${m[1]}-${m[2]}` : String(code || ''); }
 function ekFmtClp(clp){ const d = String(clp || '').replace(/\D/g, ''); return d ? 'CLP:' + d.slice(-2) : ''; }
 function ekLoteColor(lote){
+  const elegido = (EK.state.loteColores || {})[ekNL(lote)]; if (elegido) return elegido;
   const th = EKTEMA.get(); if (!th.lotColor) return 'transparent';
   const P = th.lotPal && th.lotPal.length ? th.lotPal : ['#8FBCD4'];
   const s = String(lote || ''); let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
@@ -6798,19 +6832,37 @@ function ekFechaWire(d){
 
 /* ---------- S Pen: brillo que sigue al lápiz sin tocar, y onda al tocar ---------- */
 (function ekSPen(){
-  let dot = null, hov = null, t = null;
-  const pon = (x, y) => { if (!dot) { dot = document.createElement('div'); dot.className = 'pen-dot'; document.body.appendChild(dot); } dot.style.transform = `translate(${x}px,${y}px)`; dot.classList.add('on'); clearTimeout(t); t = setTimeout(() => dot && dot.classList.remove('on'), 900); };
-  const marca = el => { if (hov === el) return; if (hov) hov.classList.remove('pen-hov'); hov = el; if (el) el.classList.add('pen-hov'); if (dot) dot.classList.toggle('big', !!el); };
+  // el puntero va en <html> (no en <body>, que se escala con el tamaño de la interfaz): así sigue exacto la punta
+  let dot = null, hov = null, t = null, foco = null;
+  const fx = () => { try { return localStorage.getItem('ek:spenFx') || 'foco'; } catch (e) { return 'foco'; } };
+  const pon = (x, y) => {
+    if (!dot) { dot = document.createElement('div'); dot.className = 'pen-dot'; document.documentElement.appendChild(dot); }
+    dot.style.transform = `translate(${x}px,${y}px)`; dot.classList.add('on');
+    if (fx() === 'foco') {
+      if (!foco) { foco = document.createElement('div'); foco.className = 'pen-foco'; document.documentElement.appendChild(foco); }
+      foco.style.setProperty('--px', x + 'px'); foco.style.setProperty('--py', y + 'px'); foco.classList.add('on');
+    }
+    clearTimeout(t); t = setTimeout(apagar, 900);
+  };
+  const apagar = () => { if (dot) dot.classList.remove('on'); if (foco) foco.classList.remove('on'); marca(null); };
+  const marca = el => {
+    if (hov === el) return;
+    if (hov) hov.classList.remove('pen-hov', 'pen-brillo');
+    hov = el;
+    if (el && fx() !== 'sin') el.classList.add('pen-hov', fx() === 'brillo' || fx() === 'foco' ? 'pen-brillo' : '');
+    if (dot) dot.classList.toggle('big', !!el);
+    if (el) { try { navigator.vibrate && ekPref('vibrar', false) && navigator.vibrate(3); } catch (e) {} }
+  };
   document.addEventListener('pointermove', e => {
     if (e.pointerType !== 'pen') return;
     pon(e.clientX, e.clientY);
-    if (e.buttons === 0) marca(e.target.closest && e.target.closest('button, .sc-row, .lr, .inp, input, .sc-tile, .ctab, a, label'));
+    if (e.buttons === 0) marca(e.target.closest && e.target.closest('button, .sc-row, .lr, .wcard, .inp, input, .sc-tile, .ctab, a, label, .tm-sw'));
   }, { passive:true });
   document.addEventListener('pointerdown', e => {
     if (e.pointerType !== 'pen') return;
-    const r = document.createElement('i'); r.className = 'pen-ripple'; r.style.left = e.clientX + 'px'; r.style.top = e.clientY + 'px'; document.body.appendChild(r); setTimeout(() => r.remove(), 600);
+    const r = document.createElement('i'); r.className = 'pen-ripple'; r.style.left = e.clientX + 'px'; r.style.top = e.clientY + 'px'; document.documentElement.appendChild(r); setTimeout(() => r.remove(), 600);
   }, { passive:true });
-  ['pointerleave', 'pointerout'].forEach(ev => document.addEventListener(ev, e => { if (e.pointerType === 'pen' && !e.relatedTarget) { marca(null); if (dot) dot.classList.remove('on'); } }, { passive:true }));
+  ['pointerleave', 'pointerout', 'pointercancel'].forEach(ev => document.addEventListener(ev, e => { if (e.pointerType === 'pen' && !e.relatedTarget) apagar(); }, { passive:true }));
 })();
 
 /* =====================================================================
@@ -6827,6 +6879,7 @@ function ekPesoRecs(){ return (EK.ui.pesoRecs || [EK.ui.pesoRec]).map(ekRec).fil
 function ekOpenPeso(id){
   const ids = (Array.isArray(id) ? id : [id]).filter(x => ekRec(x)); if (!ids.length) return;
   ekOpen('peso', '', {}); EK.ui.pesoRecs = ids; EK.ui.pesoRec = ids[0]; ekRenderPeso();
+  const b = $id('psBody'); if (b) { b.querySelectorAll('.wcard').forEach((c, i) => { c.style.animationDelay = Math.min(i, 14) * 28 + 'ms'; c.classList.add('entra'); }); setTimeout(() => b.querySelectorAll('.wcard.entra').forEach(c => c.classList.remove('entra')), 900); }
 }
 /* Correlativo: cada guía junta muestra SU primer número (595, 596…); se escribe en cualquiera y las demás siguen de corrido */
 function ekCorrSet(g, v){
@@ -8939,6 +8992,16 @@ function ekDeshacerPintar(){
 }
 // Correlativo corto para el encabezado del lote: primeras letras + número (CN26SE0824 → CN-0824)
 function ekCorrCorto(c){ const t = ekNL(c), m = t.match(/^([A-Z]{2}).*?(\d+)$/); return m ? `${m[1]}-${String(+m[2]).padStart(4, '0')}` : String(c || ''); }
+/* ---------- Animaciones: onda al tocar botones y filas ---------- */
+document.addEventListener('pointerdown', e => {
+  if (e.pointerType === 'pen') return;
+  const el = e.target.closest && e.target.closest('.k-btn, .btn, .lr, .sc-row, .ctab, .wadd, .gv-bar button, .footbar button, .tm-sw, .pz-l, .rp-f, .vj-b button');
+  if (!el || el.disabled) return;
+  const r = el.getBoundingClientRect(), d = Math.max(r.width, r.height) * 2.2, o = document.createElement('i');
+  o.className = 'ek-onda'; o.style.width = o.style.height = d + 'px'; o.style.left = (e.clientX - r.left - d / 2) + 'px'; o.style.top = (e.clientY - r.top - d / 2) + 'px';
+  if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
+  el.classList.add('ek-ondea'); el.appendChild(o); setTimeout(() => o.remove(), 650);
+}, { passive:true });
 /* ============================================================
    ARRANQUE
    ============================================================ */
