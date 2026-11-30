@@ -1171,7 +1171,7 @@ button.wft{background:var(--s2);border:1px solid var(--line2)}
 #ekcam .icono:active,#ekcam .pildora:active{transform:scale(.96)}
 #ekcam .franja{position:absolute;z-index:3;left:0;right:0;background:rgba(0,0,0,.92)}
 #ekcam .franja.arriba{top:0;padding:calc(var(--sat) + 10px) 14px 10px}
-#ekcam .franja.abajo{bottom:0;padding:8px 18px calc(var(--sab) + 14px)}
+#ekcam .franja.abajo{bottom:0;padding:8px 18px calc(var(--sab) + 56px)}
 #ekcam .fila{display:flex;align-items:center;gap:10px}
 #ekcam .fila .crece{flex:1;min-width:0}
 #ekcam .titulo-pallet small{display:block;color:var(--texto2);font-size:.78em;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1217,7 +1217,7 @@ button.wft{background:var(--s2);border:1px solid var(--line2)}
 #ekcam .tira .f.borrar{border-color:#ff3b30;transform:scale(1.08)}
 #ekcam .tira .f.borrar .x{display:flex}
 @keyframes pzEntra{from{transform:scale(.6);opacity:0}}
-#pzToast{position:absolute;z-index:6;left:50%;bottom:calc(var(--sab) + 270px);transform:translate(-50%,20px);background:var(--sup2);color:var(--texto);padding:12px 18px;border-radius:999px;font-weight:700;font-size:.9em;opacity:0;pointer-events:none;transition:all calc(240ms * var(--dur)) cubic-bezier(.2,.8,.2,1);max-width:90vw;text-align:center}
+#pzToast{position:absolute;z-index:6;left:50%;bottom:calc(var(--sab) + 312px);transform:translate(-50%,20px);background:var(--sup2);color:var(--texto);padding:12px 18px;border-radius:999px;font-weight:700;font-size:.9em;opacity:0;pointer-events:none;transition:all calc(240ms * var(--dur)) cubic-bezier(.2,.8,.2,1);max-width:90vw;text-align:center}
 #pzToast.on{opacity:1;transform:translate(-50%,0)}
 #ekcam .cm-flash{z-index:5}
 /* teclado de la parihuela con los colores del APK */
@@ -1280,6 +1280,17 @@ html.ek-camnat #ekcam{background:transparent!important}
 .lc-mas input{position:absolute;inset:0;opacity:0;width:100%;height:100%}
 .lr-list.zebra .lr{background-image:linear-gradient(90deg,color-mix(in srgb,var(--lc,transparent) 20%,transparent),transparent 75%)}
 .wl{background-image:linear-gradient(90deg,color-mix(in srgb,var(--lc,transparent) 9%,transparent),transparent 60%);border-radius:14px}
+.lcl-g{margin-bottom:8px;border-radius:14px;background:var(--s1);border:1px solid var(--line)}
+.lcl-g summary{padding:12px 14px;font-weight:800;font-size:13.5px;list-style:none;cursor:pointer}
+.lcl-g summary small{color:var(--mut2);font-weight:600;margin-left:6px}
+.lcl-g summary::-webkit-details-marker{display:none}
+.lcl{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:0 10px 10px}
+.lcl-i{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:10px 10px 10px 34px;border-radius:12px;background:linear-gradient(90deg,color-mix(in srgb,var(--lc) 22%,var(--s2)),var(--s2));text-align:left;border-left:4px solid var(--lc)}
+.lcl-i i{position:absolute;left:10px;top:50%;width:16px;height:16px;margin-top:-8px;border-radius:50%;background:var(--lc);box-shadow:0 0 10px var(--lc)}
+.lcl-i b{font-family:var(--display);font-size:15px;font-weight:900}
+.lcl-i small{font-size:10.5px;color:var(--mut)}
+.lcl-i em{position:absolute;right:8px;top:8px;font-style:normal;font-size:9px;font-weight:800;color:var(--mut2);text-transform:uppercase}
+.lc-sw.grande button,.lc-sw.grande .lc-mas{width:46px;height:46px}
 #ekcam{z-index:35;background:#000;padding:0;color:#fff}
 #ekcam [hidden]{display:none!important}
 #ekcam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
@@ -5343,11 +5354,13 @@ function ekExtrasUI(){
       <button class="btn full" id="xShare">${ico('upload', 'ico-sm')}Enviar respaldo (WhatsApp, Drive…)</button></div>
     <div class="sec"><h4>Abrir guías desde otras apps</h4><div class="msgs"><div class="msg info"><span>En WhatsApp toca el PDF de la guía → <b>Abrir con</b> → <b>EUREKA</b>. También puedes usar <b>Compartir</b> → EUREKA (sirve con varios PDF o fotos a la vez). EUREKA detecta el proveedor y abre la revisión.</span></div></div></div>` : ''}
     <div class="sec"><h4>Sonido y vibración</h4>${sw('vibrar', 'Vibrar al tocar botones', 'Pequeña vibración de confirmación', false)}</div>
+    ${ekColoresLotesUI()}
     <div class="sec"><h4>S Pen</h4><div class="tm-sw" style="display:block"><span>Efecto al pasar el lápiz<small>Foco: se apaga el resto de la pantalla · Brillo: se ilumina lo que está bajo el lápiz</small></span>
       <div class="ap-seg" style="margin-top:8px">${[['foco', 'Foco'], ['brillo', 'Brillo'], ['sin', 'Sin']].map(([k, t2]) => `<button data-spen="${k}" class="${(localStorage.getItem('ek:spenFx') || 'foco') === k ? 'on' : ''}">${t2}</button>`).join('')}</div></div></div>
     <div style="font-size:12px;color:var(--mut2);text-align:center">${ver ? 'App Android v' + esc(ver) + ' · ' : ''}EUREKA 1.1</div>`;
 }
 function ekExtrasWire(el){
+  ekColoresLotesWire(el);
   el.querySelectorAll('[data-spen]').forEach(b => b.onclick = () => { try { localStorage.setItem('ek:spenFx', b.dataset.spen); } catch (e) {} el.querySelectorAll('[data-spen]').forEach(x => x.classList.toggle('on', x === b)); ekVibrar(); });
   el.querySelectorAll('[data-x]').forEach(i => i.onchange = () => { ekPrefSet(i.dataset.x, i.checked); ekExtrasAplicar(); if (i.dataset.x === 'autoresp' && i.checked) ekRespaldoAuto(); });
   if ($id('xShare')) $id('xShare').onclick = () => {
@@ -6357,14 +6370,8 @@ function ekEditarLote(rid, gi, li, despues){
       <div class="fld"><label>Peso guía (kg)</label><input class="inp num" id="elPeso" inputmode="decimal" value="${esc(l.peso || '')}"></div>
     </div>
     <label class="tm-sw" style="margin-top:12px"><span>Jarras<small>50 por pallet</small></span><input type="checkbox" id="elJar" ${l.jarras ? 'checked' : ''}></label>
-    <div class="lc-pick"><span>Color de la fila</span><div class="lc-sw">${['', '#8FBCD4', '#B9D88F', '#E8C07D', '#E89B9B', '#C3A6E8', '#7FD6C2', '#F2E27A', '#F3A6D0', '#9BB0FF', '#FFFFFF'].map(c => `<button data-lc="${c}" class="${((EK.state.loteColores || {})[ekNL(l.lote)] || '') === c ? 'on' : ''}" style="--c:${c || 'transparent'}" aria-label="${c ? 'Color ' + c : 'Automático'}">${c ? '' : 'A'}</button>`).join('')}<label class="lc-mas" style="--c:${(EK.state.loteColores || {})[ekNL(l.lote)] || '#444'}"><input type="color" id="elColor" value="${(EK.state.loteColores || {})[ekNL(l.lote)] || '#8FBCD4'}">+</label></div></div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px"><button class="k-btn" id="elDel" style="color:var(--red)">${ico('trash', 'ico-sm')}Quitar fila</button><button class="k-btn pri" id="elOk">${ico('check', 'ico-sm')}Guardar</button></div>`);
   const fin = () => { ekCloseSheet(); setTimeout(() => { ekRender(); if (despues) despues(); }, 160); };
-  const ponColor = c => { const m = EK.state.loteColores || (EK.state.loteColores = {}), k = ekNL(l.lote); if (c) m[k] = c; else delete m[k]; ekSave(); ekVibrar();
-    d.querySelectorAll('[data-lc]').forEach(x => x.classList.toggle('on', x.dataset.lc === (c || ''))); if ($id('detail') && typeof ekRenderDetail === 'function') ekRenderDetail(); if ($id('peso')) ekRenderPeso(); };
-  d.querySelectorAll('[data-lc]').forEach(b2 => b2.onclick = () => ponColor(b2.dataset.lc));
-  $id('elColor').oninput = e => { e.target.parentNode.style.setProperty('--c', e.target.value); };
-  $id('elColor').onchange = e => ponColor(e.target.value);
   $id('elX').onclick = () => { ekCloseSheet(); if (despues) setTimeout(despues, 160); };
   $id('elOk').onclick = () => {
     const antes = clone(l);
@@ -7086,9 +7093,9 @@ function ekPzUbicar(p){
   const grupos = [];
   recs.forEach(r => r.guias.forEach(g => { const rows = ekFilasPeso(g); pfHojaGrupos(rows).forEach(gr => {
     const f0 = gr.filas[0] || {}, l = g.lotes[gr.li] || {};
-    grupos.push({ r, g, rows, gr, cor:ekClaveCorr(f0.correlativoCode || (gr.li != null ? ekBigCode(g, gr.li) : '')), lote:ekLoteKey(l.lote || f0.campo) });
+    grupos.push({ r, g, rows, gr, cor:ekClaveCorr(f0.correlativoCode || (gr.li != null ? ekBigCode(g, gr.li) : '')), lote:ekLoteKey(l.lote || f0.campo), loteTxt:l.lote || f0.campo || '' });
   }); }));
-  const dst = (kc && grupos.find(z => z.cor === kc)) || (kl && grupos.filter(z => z.lote === kl).length === 1 && grupos.find(z => z.lote === kl)) || null;
+  const dst = (kc && grupos.find(z => z.cor === kc)) || ekGrupoPorLote(grupos, d) || null;
   if (!dst) { p.sin = 1; const r0 = recs[0]; (r0.pzSin || (r0.pzSin = [])).push(p); ekSave(); ekPzAviso(p); return false; }
   const filas = dst.gr.filas.filter(f => !(f.groupEnd && pfFilaVacia(f) && dst.gr.filas.length > 1));
   const libre = f => !f.pz && !parseFloat(f.pesoBruto);
@@ -7157,7 +7164,7 @@ async function ekPzLeer(p, img, cr){
   } catch (e) {}
   const v = p.dVivo || {}; delete p.dVivo;
   ['correlativo', 'lote', 'n', 'total', 'jabas', 'variedad', 'guia'].forEach(k => { if ((d[k] == null || d[k] === '') && v[k] != null && v[k] !== '') d[k] = v[k]; });
-  p.d = { correlativo:d.correlativo || '', lote:d.lote || '', n:d.n, total:d.total, jabas:d.jabas, variedad:d.variedad || '', guia:d.guia || '' };
+  p.d = { correlativo:d.correlativo || '', lote:d.lote || '', cod:d.cod || '', n:d.n, total:d.total, jabas:d.jabas, variedad:d.variedad || '', guia:d.guia || '' };
   p.leyendo = false;
   if (p.abierto && EKCAM.s && EKCAM.s.cur === p) { const r = p.d; pzToast(r.correlativo || r.lote ? `Rótulo: ${r.correlativo || ''} · ${r.lote || ''} · ${r.jabas != null ? r.jabas + ' jb' : ''} · ${r.n != null ? r.n + '/' + (r.total || '?') : ''}` : 'Rótulo leído a medias: se corrige en la hoja', 3500); }
   if (!p.abierto) ekPzUbicar(p); else ekCamPintar();
@@ -8035,9 +8042,9 @@ function ekPzGrupoDe(p){
   const recs = (p.ri || []).map(ekRec).filter(Boolean), d = p.d || {}, kc = ekClaveCorr(d.correlativo), kl = ekLoteKey(d.lote), grupos = [];
   recs.forEach(r => r.guias.forEach(g => { const rows = ekFilasPeso(g); pfHojaGrupos(rows).forEach(gr => {
     const f0 = gr.filas[0] || {}, l = g.lotes[gr.li] || {};
-    grupos.push({ r, g, rows, gr, l, cor:ekClaveCorr(f0.correlativoCode || (gr.li != null ? ekBigCode(g, gr.li) : '')), lote:ekLoteKey(l.lote || f0.campo) });
+    grupos.push({ r, g, rows, gr, l, cor:ekClaveCorr(f0.correlativoCode || (gr.li != null ? ekBigCode(g, gr.li) : '')), lote:ekLoteKey(l.lote || f0.campo), loteTxt:l.lote || f0.campo || '' });
   }); }));
-  return (kc && grupos.find(z => z.cor === kc)) || (kl && grupos.filter(z => z.lote === kl).length === 1 && grupos.find(z => z.lote === kl)) || null;
+  return (kc && grupos.find(z => z.cor === kc)) || ekGrupoPorLote(grupos, d) || null;
 }
 function ekPzReemplazar(p){
   const dst = ekPzGrupoDe(p); if (!dst) { ekPzUbicar(p); return; }
@@ -9002,6 +9009,59 @@ document.addEventListener('pointerdown', e => {
   if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
   el.classList.add('ek-ondea'); el.appendChild(o); setTimeout(() => o.remove(), 650);
 }, { passive:true });
+/* Lote del rótulo ↔ lote de la guía.
+   POB / Sur Export: el rótulo dice "MD1" y la guía "M1 S1": MD = M, y la 2.ª parte sale del COD (SE01 → S1). */
+function ekLoteNorm(x){ return ekLoteKey(String(x || '').toUpperCase().replace(/\bMD\s*-?\s*(\d)/g, 'M$1')); }
+function ekLoteCoincide(d, guiaLote){
+  const a = ekLoteNorm(d && d.lote), b = ekLoteNorm(guiaLote); if (!a || !b) return 0;
+  if (a === b) return 2;
+  if (b.startsWith(a)) {
+    const resto = b.slice(a.length), m = String((d && d.cod) || '').toUpperCase().replace(/[^A-Z0-9]/g, '').match(/^([A-Z])[A-Z]?0*(\d+)$/);
+    if (m && resto === m[1] + m[2]) return 2;     // M1 + SE01 = M1 S1
+    if (!m) return 1;                              // sin COD: solo si es el único que empieza así
+  }
+  return 0;
+}
+function ekGrupoPorLote(grupos, d){
+  if (!d || !d.lote) return null;
+  const ex = grupos.filter(z => ekLoteCoincide(d, z.loteTxt != null ? z.loteTxt : z.lote) === 2);
+  if (ex.length === 1) return ex[0];
+  if (ex.length > 1) return null;
+  const pa = grupos.filter(z => ekLoteCoincide(d, z.loteTxt != null ? z.loteTxt : z.lote) === 1);
+  return pa.length === 1 ? pa[0] : null;
+}
+/* ---------- Ajustes: color de cada lote escaneado ---------- */
+const EK_LOTE_PAL = ['#8FBCD4', '#B9D88F', '#E8C07D', '#E89B9B', '#C3A6E8', '#7FD6C2', '#F2E27A', '#F3A6D0', '#9BB0FF', '#FFFFFF'];
+function ekLotesEscaneados(){
+  const m = new Map();
+  (EK.state.receptions || []).slice().sort((a, b) => String(b.created).localeCompare(String(a.created))).forEach(r => r.guias.forEach(g => g.lotes.forEach(l => {
+    const k = ekNL(l.lote); if (!k || m.has(k)) return;
+    m.set(k, { k, lote:l.lote, prov:tabCfg(r.codigo).label, variedad:l.variedad || '' });
+  })));
+  return [...m.values()];
+}
+function ekColoresLotesUI(){
+  const L = ekLotesEscaneados(), C = EK.state.loteColores || {};
+  if (!L.length) return '';
+  const porProv = {}; L.forEach(x => (porProv[x.prov] = porProv[x.prov] || []).push(x));
+  return `<div class="sec"><h4>Color de los lotes</h4><p style="font-size:12px;color:var(--mut2);margin:-4px 2px 10px">Toca un lote para elegir su color. Se ve en la guía y en Pesos.</p>
+    ${Object.entries(porProv).map(([pv, xs]) => `<details class="lcl-g" ${xs.length <= 8 ? 'open' : ''}><summary>${esc(pv)} <small>${xs.length}</small></summary><div class="lcl">${xs.map(x => `<button class="lcl-i" data-lcl="${esc(x.k)}" style="--lc:${C[x.k] || ekLoteColor(x.lote)}"><i></i><b>${esc(x.lote)}</b><small>${esc(x.variedad)}</small>${C[x.k] ? '' : '<em>auto</em>'}</button>`).join('')}</div></details>`).join('')}</div>`;
+}
+function ekColoresLotesWire(el){
+  el.querySelectorAll('[data-lcl]').forEach(b => b.onclick = () => {
+    const k = b.dataset.lcl, x = ekLotesEscaneados().find(y => y.k === k); if (!x) return;
+    const act = (EK.state.loteColores || {})[k] || '';
+    const d = ekSheet(`<div class="sh"><div><h3>Color de ${esc(x.lote)}</h3><p>${esc(x.prov)}${x.variedad ? ' · ' + esc(x.variedad) : ''}</p></div><button class="ibtn" id="lcX" aria-label="Cerrar">${ico('x')}</button></div>
+      <div class="lc-sw grande">${[''].concat(EK_LOTE_PAL).map(c => `<button data-lc="${c}" class="${act === c ? 'on' : ''}" style="--c:${c || 'transparent'}" aria-label="${c ? 'Color ' + c : 'Automático'}">${c ? '' : 'A'}</button>`).join('')}<label class="lc-mas" style="--c:${act || '#444'}"><input type="color" id="lcColor" value="${act || '#8FBCD4'}">+</label></div>`);
+    const pon = c => {
+      const mm = EK.state.loteColores || (EK.state.loteColores = {}); if (c) mm[k] = c; else delete mm[k]; ekSave(); ekVibrar();
+      ekCloseSheet(); b.style.setProperty('--lc', c || ekLoteColor(x.lote)); const em = b.querySelector('em'); if (c && em) em.remove(); else if (!c && !em) b.insertAdjacentHTML('beforeend', '<em>auto</em>');
+    };
+    d.querySelector('#lcX').onclick = () => ekCloseSheet();
+    d.querySelectorAll('[data-lc]').forEach(x2 => x2.onclick = () => pon(x2.dataset.lc));
+    d.querySelector('#lcColor').onchange = e => pon(e.target.value);
+  });
+}
 /* ============================================================
    ARRANQUE
    ============================================================ */
