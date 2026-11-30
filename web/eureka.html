@@ -7139,7 +7139,7 @@ function ekRenderPeso(){
         if (sobran > 0) { const orden = filas.map(o => o.x).reverse(), marcadas = orden.filter(f => f.extra), resto = orden.filter(f => !f.extra); marcadas.concat(resto).slice(0, sobran).forEach(f => resalta.add(f)); } } catch (e) {}
       // jabas del lote: FIJAS (las de la guía). Si lo pesado no suma igual, se pone en rojo con la diferencia
       const fija = parseInt(lote.cantidad, 10) || 0, suma = filas.reduce((a, o) => a + (parseInt(o.x.jabas, 10) || 0), 0), dif = fija && gr.li != null && !(() => { try { return ekCalc(g, lote).sinJabas; } catch (e) { return false; } })() ? suma - fija : 0;
-      return `<div class="wl" style="--lc:${ekLoteColor(lote.lote || f0.campo)}"><h5><span class="wl-a"><b class="wl-c">${esc(bc ? ekFmtCorr(bc) : 'Sin correlativo')}</b><span class="wl-l">${esc(lote.lote || f0.campo || '—')}</span><small>${esc(lote.variedad || f0.varAbbr || '')}</small></span><span class="wl-j ${dif ? 'dif' : ''}"><span>${dif ? `<em>${dif > 0 ? '+' : ''}${dif}</em>` : ''}${fija.toLocaleString('es-PE')}</span><small>jabas</small></span></h5>
+      return `<div class="wl" style="--lc:${ekLoteColor(lote.lote || f0.campo)}"><h5><span class="wl-a"><b class="wl-c">${esc(bc ? ekCorrCorto(bc) : 'Sin correlativo')}</b><span class="wl-l">${esc(lote.lote || f0.campo || '—')}</span><small>${esc(lote.variedad || f0.varAbbr || '')}</small></span><span class="wl-j ${dif ? 'dif' : ''}"><span>${dif ? `<em>${dif > 0 ? '+' : ''}${dif}</em>` : ''}${fija.toLocaleString('es-PE')}</span><small>jabas</small></span></h5>
         <div class="wlab wf${jr}"><span></span><span>P. bruto</span><span>Parihuela</span><span>Jabas</span>${lote.jarras ? '<span>Jarras</span>' : ''}<span></span><span></span></div>
         ${filas.map(o => {
           const x = o.x; tot++;
@@ -8937,6 +8937,8 @@ function ekDeshacerPintar(){
   b.innerHTML = `<span>${esc(u.txt)}${n > 1 ? ` <small style="opacity:.6">(${n})</small>` : ''}</span><button id="psUndo">${ico('redo', 'ico-sm')}Deshacer</button><i style="animation-duration:${resta}ms"></i>`;
   b.querySelector('#psUndo').onclick = ekDeshacer;
 }
+// Correlativo corto para el encabezado del lote: primeras letras + número (CN26SE0824 → CN-0824)
+function ekCorrCorto(c){ const t = ekNL(c), m = t.match(/^([A-Z]{2}).*?(\d+)$/); return m ? `${m[1]}-${String(+m[2]).padStart(4, '0')}` : String(c || ''); }
 /* ============================================================
    ARRANQUE
    ============================================================ */
