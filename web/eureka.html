@@ -1254,6 +1254,8 @@ html.ek-camnat #ekcam{background:transparent!important}
 .undo-bar.sale{opacity:0;transform:translate(-50%,-10px);transition:all .25s}
 @keyframes undoIn{from{opacity:0;transform:translate(-50%,-14px) scale(.9)}}
 @keyframes undoT{to{transform:scaleX(0)}}
+.wl-a .wl-l{font-family:var(--display);font-size:17px;font-weight:900;letter-spacing:-.01em;color:var(--fg);line-height:1.15}
+.wl-a small{font-size:12px!important;font-weight:600!important;color:var(--mut)!important}
 #ekcam{z-index:35;background:#000;padding:0;color:#fff}
 #ekcam [hidden]{display:none!important}
 #ekcam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
@@ -7128,7 +7130,7 @@ function ekRenderPeso(){
     const key = ri + '.' + gi, rows = ekFilasPeso(g), G = pfHojaGrupos(rows);
     return `${todas.length > 1 ? `<div class="wg-h">${esc(g.numero_guia)}</div>` : ''}` + G.map(gr => {
       const lote = g.lotes[gr.li] || {}; const f0 = gr.filas[0] || {};
-      const bc = f0.correlativoCode || (gr.li != null ? ekBigCode(g, gr.li) : '');
+      const bc = (gr.li != null ? ekBigCode(g, gr.li) : '') || f0.correlativoCode || '';   // correlativo completo (CN26SE-824)
       const filas = gr.filas.map(x => ({ x, k:rows.indexOf(x) })).filter(o => !(o.x.groupEnd && pfFilaVacia(o.x) && gr.filas.length > 1));
       const jr = lote.jarras ? ' jr' : '';
       // filas SOBRANTES según la guía (si la guía dice 3 pallets y hay 5, se iluminan 2: primero las añadidas)
@@ -7137,7 +7139,7 @@ function ekRenderPeso(){
         if (sobran > 0) { const orden = filas.map(o => o.x).reverse(), marcadas = orden.filter(f => f.extra), resto = orden.filter(f => !f.extra); marcadas.concat(resto).slice(0, sobran).forEach(f => resalta.add(f)); } } catch (e) {}
       // jabas del lote: FIJAS (las de la guía). Si lo pesado no suma igual, se pone en rojo con la diferencia
       const fija = parseInt(lote.cantidad, 10) || 0, suma = filas.reduce((a, o) => a + (parseInt(o.x.jabas, 10) || 0), 0), dif = fija && gr.li != null && !(() => { try { return ekCalc(g, lote).sinJabas; } catch (e) { return false; } })() ? suma - fija : 0;
-      return `<div class="wl" style="--lc:${ekLoteColor(lote.lote || f0.campo)}"><h5><span class="wl-a"><b class="wl-c">${esc(bc ? ekFmtCorr(bc) : (f0.campo || lote.lote || '—'))}</b><small>${bc ? esc(f0.campo || lote.lote || '') + ' · ' : ''}${esc(lote.variedad || f0.varAbbr || '')}</small></span><span class="wl-j ${dif ? 'dif' : ''}"><span>${dif ? `<em>${dif > 0 ? '+' : ''}${dif}</em>` : ''}${fija.toLocaleString('es-PE')}</span><small>jabas</small></span></h5>
+      return `<div class="wl" style="--lc:${ekLoteColor(lote.lote || f0.campo)}"><h5><span class="wl-a"><b class="wl-c">${esc(bc ? ekFmtCorr(bc) : 'Sin correlativo')}</b><span class="wl-l">${esc(lote.lote || f0.campo || '—')}</span><small>${esc(lote.variedad || f0.varAbbr || '')}</small></span><span class="wl-j ${dif ? 'dif' : ''}"><span>${dif ? `<em>${dif > 0 ? '+' : ''}${dif}</em>` : ''}${fija.toLocaleString('es-PE')}</span><small>jabas</small></span></h5>
         <div class="wlab wf${jr}"><span></span><span>P. bruto</span><span>Parihuela</span><span>Jabas</span>${lote.jarras ? '<span>Jarras</span>' : ''}<span></span><span></span></div>
         ${filas.map(o => {
           const x = o.x; tot++;
