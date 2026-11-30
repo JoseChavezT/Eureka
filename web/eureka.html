@@ -1248,6 +1248,12 @@ html.ek-camnat #ekcam{background:transparent!important}
 #ekcam .ar.parcial path{stroke-width:1.8!important}
 #pzDiag{position:absolute;z-index:4;left:66px;right:10px;top:calc(var(--sat) + 132px);max-height:38vh;overflow:hidden;margin:0;padding:8px 10px;background:rgba(0,0,0,.55);color:#9f9;font:10.5px/1.35 monospace;border-radius:10px;white-space:pre-wrap;pointer-events:none}
 #pzDiag[hidden]{display:none}
+.undo-bar{position:absolute;z-index:8;left:50%;top:calc(var(--sat) + 86px);transform:translateX(-50%);display:flex;align-items:center;gap:12px;padding:8px 8px 8px 16px;border-radius:999px;background:rgba(24,24,28,.96);border:1px solid var(--line2);box-shadow:0 14px 40px rgba(0,0,0,.7);font-weight:700;font-size:13.5px;overflow:hidden;animation:undoIn .3s var(--k-spring);white-space:nowrap}
+.undo-bar button{display:flex;align-items:center;gap:6px;height:34px;padding:0 14px;border-radius:999px;background:var(--fg);color:var(--bg);font-weight:800;font-size:13px}
+.undo-bar i{position:absolute;left:0;bottom:0;height:3px;width:100%;background:var(--acc);transform-origin:left;animation:undoT linear forwards}
+.undo-bar.sale{opacity:0;transform:translate(-50%,-10px);transition:all .25s}
+@keyframes undoIn{from{opacity:0;transform:translate(-50%,-14px) scale(.9)}}
+@keyframes undoT{to{transform:scaleX(0)}}
 #ekcam{z-index:35;background:#000;padding:0;color:#fff}
 #ekcam [hidden]{display:none!important}
 #ekcam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
@@ -7125,6 +7131,10 @@ function ekRenderPeso(){
       const bc = f0.correlativoCode || (gr.li != null ? ekBigCode(g, gr.li) : '');
       const filas = gr.filas.map(x => ({ x, k:rows.indexOf(x) })).filter(o => !(o.x.groupEnd && pfFilaVacia(o.x) && gr.filas.length > 1));
       const jr = lote.jarras ? ' jr' : '';
+      // filas SOBRANTES según la guía (si la guía dice 3 pallets y hay 5, se iluminan 2: primero las añadidas)
+      const resalta = new Set();
+      try { const cc = gr.li != null ? ekCalc(g, lote) : null, esperado = cc ? cc.full + (cc.pucho ? 1 : 0) : 0, sobran = esperado ? filas.length - esperado : 0;
+        if (sobran > 0) { const orden = filas.map(o => o.x).reverse(), marcadas = orden.filter(f => f.extra), resto = orden.filter(f => !f.extra); marcadas.concat(resto).slice(0, sobran).forEach(f => resalta.add(f)); } } catch (e) {}
       // jabas del lote: FIJAS (las de la guía). Si lo pesado no suma igual, se pone en rojo con la diferencia
       const fija = parseInt(lote.cantidad, 10) || 0, suma = filas.reduce((a, o) => a + (parseInt(o.x.jabas, 10) || 0), 0), dif = fija && gr.li != null && !(() => { try { return ekCalc(g, lote).sinJabas; } catch (e) { return false; } })() ? suma - fija : 0;
       return `<div class="wl" style="--lc:${ekLoteColor(lote.lote || f0.campo)}"><h5><span class="wl-a"><b class="wl-c">${esc(bc ? ekFmtCorr(bc) : (f0.campo || lote.lote || '—'))}</b><small>${bc ? esc(f0.campo || lote.lote || '') + ' · ' : ''}${esc(lote.variedad || f0.varAbbr || '')}</small></span><span class="wl-j ${dif ? 'dif' : ''}"><span>${dif ? `<em>${dif > 0 ? '+' : ''}${dif}</em>` : ''}${fija.toLocaleString('es-PE')}</span><small>jabas</small></span></h5>
@@ -7141,7 +7151,7 @@ function ekRenderPeso(){
           const pz = x.pz;
           if (pz && pz.d && pz.d.jabas && j && +pz.d.jabas !== j && !x.pzDe && x.jabOrig == null) w.push(`El rótulo dice ${pz.d.jabas} jabas.`);
           const ft = pz ? `<button class="wft" data-pz="${esc(pz.id)}" aria-label="Fotos del pallet">${pz.mini ? `<img src="${pz.mini}" alt="">` : ico('camera', 'ico-sm')}<i class="${pz.peso == null ? 'bad' : ''}"></i></button>` : '<span class="wft"></span>';
-          return `<div class="wcard ${w.length ? 'warn' : b ? 'done' : ''} ${x.extra ? 'extra' : ''} ${ultT && parseFloat(x.pesoBruto) && (x.pesT || (x.pz && x.pz.t) || 0) === ultT ? 'ultimo' : ''} ${pz && pz.id === flash ? 'pzflash' : ''}" data-g="${key}" data-row="${o.k}">
+          return `<div class="wcard ${w.length ? 'warn' : b ? 'done' : ''} ${resalta.has(x) ? 'extra' : ''} ${ultT && parseFloat(x.pesoBruto) && (x.pesT || (x.pz && x.pz.t) || 0) === ultT ? 'ultimo' : ''} ${pz && pz.id === flash ? 'pzflash' : ''}" data-g="${key}" data-row="${o.k}">
             <div class="flds wf${jr}">${ft}<input data-f="pesoBruto" inputmode="decimal" type="number" step="0.1" value="${esc(x.pesoBruto || '')}" placeholder="0" aria-label="Peso bruto">
               <input data-f="pesoPalet" inputmode="decimal" type="number" step="0.1" value="${esc(x.pesoPalet || '')}" placeholder="0" aria-label="Parihuela">
               <input data-f="jabas" inputmode="numeric" type="number" value="${esc(x.jabas || '')}" placeholder="0" aria-label="Jabas">
@@ -7182,7 +7192,7 @@ function ekRenderPeso(){
     if (!(await ekConfirm(x.pz ? '¿Quitar este pallet y sus fotos de la hoja de peso?' : '¿Quitar este pallet de la hoja de peso?', 'Quitar', true))) return;
     const nx = rows[k + 1];
     if ((x.li != null || x.correlativoCode || String(x.campo || '').trim()) && nx && !(nx.li != null || String(nx.campo || '').trim())) ['li', 'campo', 'codigo', 'clp', 'correlativoCode', 'varAbbr', 'correlManual'].forEach(f => { if (x[f] != null) nx[f] = x[f]; });
-    if (x.pz) ekPzBorrarFotos(x.pz.id);
+    ekDeshacerGuardar(g, 'Fila eliminada', x.pz ? [x.pz.id] : []);
     c.classList.add('sale'); await new Promise(res => setTimeout(res, 220));
     rows.splice(k, 1); ekRegroup(rows, g); g.hojaPesoOverride = rows; ekSave(); ekRenderPeso();
   });
@@ -7193,6 +7203,7 @@ function ekRenderPeso(){
   });
   el.querySelectorAll('[data-clrrow]').forEach(b => b.onclick = () => {
     const c = b.closest('.wcard'), g = gDe(c), rows = getHojaRows(g), x = rows[+c.dataset.row];
+    ekDeshacerGuardar(g, 'Peso borrado', []);
     x.pesoBruto = ''; x.pesoPalet = ''; g.hojaPesoOverride = rows; ekSave(); ekVibrar();
     c.classList.add('limpia'); setTimeout(() => ekRenderPeso(), 180);
   });
@@ -7201,6 +7212,7 @@ function ekRenderPeso(){
   $id('psCam').onclick = () => ekCam(recs.map(r => r.id));
   $id('psFotos').onclick = () => ekPzEnviarSheet(recs);
   ekPesoArrastre(recs);
+  ekDeshacerPintar();
   if (EK.ui.pzVer) { EK.ui.pzVer = false; const c = el.querySelector('.wcard.ultimo'); if (c) setTimeout(() => c.scrollIntoView({ block:'center', behavior:'smooth' }), 80); }
   if (flash) { const c = el.querySelector('.wcard.pzflash'); if (c) { const b2 = $id('psBody'), rc = c.getBoundingClientRect(), rb = b2.getBoundingClientRect(); if (rc.bottom > rb.bottom - 90 || rc.top < rb.top) b2.scrollBy({ top:rc.top - rb.top - rb.height / 3, behavior:'smooth' }); } }
 }
@@ -8882,6 +8894,46 @@ function ekCamAjustes(){
   d.querySelectorAll('[data-zb]').forEach(b => b.onclick = () => { try { localStorage.setItem('ek:pzZoomBal', b.dataset.zb); } catch (e) {} d.querySelectorAll('[data-zb]').forEach(x => x.classList.toggle('on', x === b)); if (C.paso === 'bal') ekCamZoom(+b.dataset.zb); });
   d.querySelectorAll('[data-lt]').forEach(b => b.onclick = () => { pzAjSet({ lecturas:+b.dataset.lt }); d.querySelectorAll('[data-lt]').forEach(x => x.classList.toggle('on', x === b)); });
   d.querySelector('#caTara').onchange = e => pzAjSet({ taraDef:e.target.value });
+}
+/* =====================================================================
+   EUREKA 11.10 — Deshacer al quitar una fila o borrar su peso
+   ===================================================================== */
+const EK_DESHACER_MS = 8000;
+// pila: se puede deshacer varias veces seguidas (cada acción dura 8 s)
+function ekDeshacerFin(todo){
+  const pila = EK.ui.deshacerPila || (EK.ui.deshacerPila = []), ahora = Date.now();
+  const vencen = todo ? pila.splice(0) : pila.filter(u => ahora - u.t >= EK_DESHACER_MS);
+  if (!todo) EK.ui.deshacerPila = pila.filter(u => ahora - u.t < EK_DESHACER_MS);
+  vencen.forEach(u => u.fotos.forEach(id => { if (!ekPzBuscar(id)) ekPzBorrarFotos(id); }));   // recién ahora se borran las fotos
+  EK.ui.deshacer = EK.ui.deshacerPila[EK.ui.deshacerPila.length - 1] || null;
+  ekDeshacerPintar();
+}
+function ekDeshacerGuardar(g, txt, fotos){
+  const pila = EK.ui.deshacerPila || (EK.ui.deshacerPila = []);
+  const rows = g.hojaPesoOverride || getHojaRows(g);
+  pila.push({ g, rows:JSON.parse(JSON.stringify(rows)), txt, fotos:fotos || [], t:Date.now() });
+  EK.ui.deshacer = pila[pila.length - 1];
+  clearInterval(EK.ui.deshacerT); EK.ui.deshacerT = setInterval(() => { ekDeshacerFin(); if (!(EK.ui.deshacerPila || []).length) clearInterval(EK.ui.deshacerT); }, 500);
+}
+function ekDeshacer(){
+  const pila = EK.ui.deshacerPila || [], u = pila.pop(); if (!u) return;
+  u.g.hojaPesoOverride = u.rows; ekSave(); ekVibrar();
+  pila.forEach(x => { x.t = Date.now(); });   // las anteriores siguen disponibles
+  EK.ui.deshacer = pila[pila.length - 1] || null;
+  if ($id('peso')) ekRenderPeso(); else ekDeshacerPintar();
+  ekAvisoCentro('Deshecho');
+}
+function ekDeshacerPintar(){
+  const u = EK.ui.deshacer, el = $id('peso');
+  let b = document.querySelector('.undo-bar');
+  if (!u || !el) { if (b) b.remove(); return; }
+  const resta = Math.max(0, EK_DESHACER_MS - (Date.now() - u.t));
+  const n = (EK.ui.deshacerPila || []).length;
+  if (b && b.dataset.t === String(u.t) && b.dataset.n === String(n)) return;
+  if (!b) { b = document.createElement('div'); b.className = 'undo-bar'; el.appendChild(b); }
+  b.dataset.t = u.t; b.dataset.n = n;
+  b.innerHTML = `<span>${esc(u.txt)}${n > 1 ? ` <small style="opacity:.6">(${n})</small>` : ''}</span><button id="psUndo">${ico('redo', 'ico-sm')}Deshacer</button><i style="animation-duration:${resta}ms"></i>`;
+  b.querySelector('#psUndo').onclick = ekDeshacer;
 }
 /* ============================================================
    ARRANQUE
