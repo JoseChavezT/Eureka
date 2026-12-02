@@ -1292,7 +1292,7 @@ html.ek-camnat #ekcam{background:transparent!important}
 .lcl-i em{position:absolute;right:8px;top:8px;font-style:normal;font-size:9px;font-weight:800;color:var(--mut2);text-transform:uppercase}
 .lc-sw.grande button,.lc-sw.grande .lc-mas{width:46px;height:46px}
 /* ===== Bienvenida ===== */
-.spl{position:fixed;inset:0;z-index:10000;background:radial-gradient(circle at 50% 45%,#141210 0,#050505 55%,#000 100%);display:grid;place-items:center;transition:opacity .6s ease,transform .6s ease}
+.spl{position:fixed;inset:0;z-index:10000;background:#000;display:grid;place-items:center;transition:opacity .6s ease,transform .6s ease}
 .spl.fuera{opacity:0;transform:scale(1.04);pointer-events:none}
 .spl-in{position:relative;display:grid;place-items:center}
 .spl-logo{position:relative;z-index:2;display:flex;font-family:"Inter Tight",Inter,system-ui,sans-serif;font-weight:900;font-size:min(17vw,84px);letter-spacing:-.06em;line-height:1}
@@ -1360,6 +1360,10 @@ button,.lr,.sc-row,.ctab,.tm-sw{transition:transform .22s cubic-bezier(.2,.8,.2,
 button:active:not(:disabled),.lr:active,.sc-row:active,.ctab:active{transform:scale(.96)}
 .screen.layer{animation-duration:.42s!important;animation-timing-function:cubic-bezier(.22,1,.36,1)!important}
 .sheet{animation-timing-function:cubic-bezier(.22,1,.36,1)!important;animation-duration:.42s!important}
+.sc-row.junta{box-shadow:inset 3px 0 0 var(--c)}
+.sc-prov .sc-mas{font-style:normal;font-weight:800;opacity:.5;margin:0 8px;font-size:18px;align-self:center}
+.sc-prov{display:flex;align-items:center;flex-wrap:wrap}
+.sc-jn{display:inline-flex;align-items:center;gap:5px;margin:2px 0 1px;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--c)}
 #ekcam{z-index:35;background:#000;padding:0;color:#fff}
 #ekcam [hidden]{display:none!important}
 #ekcam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
@@ -3979,11 +3983,19 @@ function ekLotesDB(T){
   return lotes;
 }
 
+// CLP completo dentro de un tramo de texto, tolerando errores de lectura (O→0, I/L→1, S→5, B→8, espacios)
+function ekClpTramo(t){
+  const m = String(t || '').match(/C\s*L\s*P\s*[:;.\-]?\s*([0-9OIlLSB]{3})\s*[-–—.\s]\s*([0-9OIlLSB]{5})\s*[-–—.\s]\s*([0-9OIlLSB]{2})(?![0-9])/);
+  if (!m) return '';
+  const d = x => x.replace(/O/g, '0').replace(/[IlL]/g, '1').replace(/S/g, '5').replace(/B/g, '8');
+  return `${d(m[1])}-${d(m[2])}-${d(m[3])}`;
+}
 function ekLotesPobSrx(T){
   // "ARANDANOS FRESCOS - VARIEDAD SEKOYA POP : M1 S1 CLP:01 - 240 JABAS - 1"
   const re = /VAR[I1]?EDA?D?\s+([A-Z][A-Z \-]*?)\s*[:;]\s*([A-Z0-9][A-Z0-9 \-]*?)(?:\s*CLP\s*[:;.\-]?\s*(\d+))?\s*-\s*(\d[\d,.]*)\s*(JA[BV]AS?|JARRAS?)([^\n]{0,80})/g;
-  const lotes = []; let m;
+  const lotes = []; let m; const pos = [];
   while ((m = re.exec(T))) {
+    pos.push([m.index, m.index + m[0].length]);
     const unidad = m[5], resto = m[6] || '';
     const renglon = m[0];
     const esJ = /JARRA/.test(renglon);
@@ -4006,6 +4018,13 @@ function ekLotesPobSrx(T){
       calibre: cal ? cal[1].replace(/\s+/g, ' ') : '', peso_kg: kg ? ekNumero(kg[1]) : 0,
     });
   }
+  // CLP propio de cada renglón: lo que viene después del renglón y antes del siguiente
+  lotes.forEach((l, i) => {
+    const tramo = T.slice(pos[i][1], i + 1 < pos.length ? pos[i + 1][0] : pos[i][1] + 260);
+    const c = ekClpTramo(tramo);
+    if (c) l.clp = c;
+    else if (l.clp && /^\d{1,2}$/.test(l.clp)) l.clp = l.clp.padStart(2, '0');
+  });
   // Jarras sin jabas escritas: 12 jarras por jaba (regla de EUREKA)
   lotes.forEach(l => { if (l.es_jarras && !l.jabas && l.num_jarras) l.jabas = Math.round(l.num_jarras / 12); });
   // Mismo lote en varios renglones: se suman
@@ -9210,6 +9229,111 @@ document.addEventListener('pointerdown', e => {
   const grande = b.matches('.pri, .white, .k-btn.pri, .btn.white, .disparo, .cm-sh, .listo, .cm-ok, .pk-ok, .fab button, #fabBtn, .gv-bar .pri, .footbar .btn, .hj-acts .k-btn, .rp-f, .vj-b.grande button') || (r.width >= 150 && r.height >= 50);
   try { navigator.vibrate && navigator.vibrate(grande ? 30 : 10); } catch (x) {}
 }, { passive:true, capture:true });
+/* =====================================================================
+   EUREKA 12.8 — Guías juntas = una sola fila en el historial
+   ===================================================================== */
+function ekUnidades(recs){
+  // agrupa recepciones juntadas (r.junta) en una sola unidad
+  const out = [], vistas = new Map();
+  recs.forEach(r => {
+    if (r.junta) { if (vistas.has(r.junta)) { vistas.get(r.junta).push(r); return; } const u = [r]; vistas.set(r.junta, u); out.push(u); }
+    else out.push([r]);
+  });
+  out.forEach(u => u.sort((a, b) => String(a.created).localeCompare(String(b.created))));
+  return out;
+}
+function ekRenderScanLista(){
+  const box = $id('scList'); if (!box) return;
+  const hoy = ekTurnoISO(), q = ekNorm(EK.ui.scQ || '').trim(), sel = ekSelSet();
+  // si busca algo, se muestra la junta entera si una de sus guías coincide
+  const coincide = r => !q || q.split(' ').every(w => ekBuscable(r).includes(w));
+  const todas = EK.state.receptions.slice().sort((a, b) => String(b.created).localeCompare(String(a.created)));
+  const unidades = ekUnidades(todas).filter(u => u.some(coincide));
+  const grupos = new Map();
+  unidades.forEach(u => { const k = u[0].turno || ekTurnoISO(u[0].created); if (!grupos.has(k)) grupos.set(k, []); grupos.get(k).push(u); });
+  if (!grupos.has(hoy) && !q) grupos.set(hoy, []);
+  const orden = [...grupos.keys()].sort((a, b) => b.localeCompare(a));
+  if (!EK.ui.scAbiertos) EK.ui.scAbiertos = new Set();
+  let n = 2;
+  const fila = u => {
+    const r = u[0], c = tabCfg(r.codigo), on = u.every(x => sel.has(x.id));
+    const err = u.reduce((s, x) => s + ekResumenRec(x).err, 0);
+    const lotes = u.reduce((s, x) => s + ekNumLotes(x), 0), jab = u.reduce((s, x) => s + ekJabasRec(x), 0);
+    const cods = [...new Set(u.map(x => x.codigo))];
+    const nums = u.flatMap(x => x.guias.map(g => g.numero_guia || 'Sin número'));
+    return `<button class="sc-row k-in ${on ? 'sel' : ''} ${u.length > 1 ? 'junta' : ''}" style="--i:${n++};--c:${c.bg}" data-open="${u.map(x => x.id).join(',')}">
+      <span class="sc-chk">${on ? ico('check', 'ico-sm') : ''}</span>
+      <span class="sc-t"><b class="sc-prov">${cods.map(k => ekLogo(k, 'sm')).join('<i class="sc-mas">+</i>')}</b>${u.length > 1 ? `<span class="sc-jn">${ico('layers', 'ico-sm')}${u.length} guías juntas</span>` : ''}<small>${esc(nums.join(' · '))} · ${lotes} lote${lotes === 1 ? '' : 's'} · ${jab.toLocaleString('es-PE')} jabas</small></span>
+      ${err ? `<em class="bad">${err}</em>` : `<em class="ok">${ico('check', 'ico-sm')}</em>`}${ico('right', 'ico-sm')}</button>`;
+  };
+  box.innerHTML = orden.map(t => {
+    const lista = grupos.get(t), esHoy = t === hoy, abierto = esHoy || !!q || EK.ui.scAbiertos.has(t);
+    const nG = lista.reduce((s, u) => s + u.length, 0), jabas = lista.reduce((s, u) => s + u.reduce((a, r) => a + ekJabasRec(r), 0), 0);
+    return `<div class="sc-grp ${abierto ? 'open' : ''}">
+      <button class="sc-h" data-t="${t}" ${esHoy ? 'disabled' : ''}><span>${esHoy ? 'En este turno' : 'Turno ' + esc(ekFechaCorta(t))}</span><span class="sc-hn">${nG} · ${jabas.toLocaleString('es-PE')} jabas ${esHoy ? '' : ico('down', 'ico-sm')}</span></button>
+      <div class="sc-gl">${abierto ? (lista.length ? lista.map(fila).join('') : '<div class="sc-empty">Aún no hay guías en este turno. Toca + para escanear.</div>') : ''}</div></div>`;
+  }).join('') || '<div class="sc-empty">Sin resultados.</div>';
+  box.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { const t = b.dataset.t; EK.ui.scAbiertos.has(t) ? EK.ui.scAbiertos.delete(t) : EK.ui.scAbiertos.add(t); ekRenderScanLista(); });
+  box.querySelectorAll('[data-open]').forEach(ekFilaPresionable);
+  ekPintarSelBar();
+}
+function ekFilaPresionable(b){
+  let t = null, largo = false, x0 = 0, y0 = 0;
+  b.addEventListener('contextmenu', e => e.preventDefault());
+  b.addEventListener('pointerdown', e => {
+    largo = false; x0 = e.clientX; y0 = e.clientY; clearTimeout(t);
+    t = setTimeout(() => { largo = true; t = null; try { navigator.vibrate && navigator.vibrate(18); } catch (x) {} ekSelToggle(b.dataset.open, true); }, 420);
+  });
+  b.addEventListener('pointermove', e => { if (t && Math.hypot(e.clientX - x0, e.clientY - y0) > 10) { clearTimeout(t); t = null; } });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => b.addEventListener(ev, () => { clearTimeout(t); t = null; }));
+  b.addEventListener('click', e => {
+    if (largo) { largo = false; e.preventDefault(); return; }
+    if (ekSelSet().size) ekSelToggle(b.dataset.open);
+    else ekOpenDetail(b.dataset.open.split(','));
+  });
+}
+function ekSelToggle(ids, forzar){
+  const s = ekSelSet(), lista = String(ids).split(',');
+  const on = lista.every(i => s.has(i));
+  lista.forEach(i => { if (on && !forzar) s.delete(i); else s.add(i); });
+  document.querySelectorAll('#scList [data-open]').forEach(b => { const v = b.dataset.open.split(',').every(i => s.has(i)); b.classList.toggle('sel', v); const c = b.querySelector('.sc-chk'); if (c) c.innerHTML = v ? ico('check', 'ico-sm') : ''; });
+  ekPintarSelBar();
+}
+function ekJuntar(rs){
+  const id = 'j' + Date.now().toString(36);
+  rs.forEach(r => r.junta = id); ekSave();
+}
+function ekSeparar(rs){ rs.forEach(r => delete r.junta); ekSave(); }
+function ekPintarSelBar(){
+  const bar = $id('selBar'); if (!bar) return;
+  const s = ekSelSet();
+  const rsSel = ekSelRecs(), unid = ekUnidades(rsSel), n = unid.length;
+  document.body.classList.toggle('ek-sel', n > 0);
+  bar.classList.toggle('on', n > 0);
+  if (!n) return;
+  // una sola fila que ya es una junta → se puede separar
+  const esJunta = n === 1 && unid[0].length > 1;
+  const lbl = esJunta ? 'Separar' : n > 1 ? 'Juntar' : 'Abrir';
+  bar.innerHTML = `<div class="sel-top"><button class="k-ib" id="selNo" aria-label="Cancelar">${ico('x', 'ico-sm')}</button><span class="sel-n"><b>${n}</b> ${n === 1 ? 'fila seleccionada' : 'filas seleccionadas'}</span><button class="k-ib" id="selAll" aria-label="Seleccionar todo el turno">${ico('check', 'ico-sm')}</button></div>
+    <div class="sel-acts">
+      <button id="selJ" class="pri">${ico('layers')}<span>${lbl}</span></button>
+      <button id="selR">${ico('tag')}<span>Rótulos</span></button>
+      <button id="selH">${ico('sheet')}<span>Hoja</span></button>
+      <button id="selD" class="del">${ico('trash')}<span>Eliminar</span></button>
+    </div>`;
+  $id('selNo').onclick = () => { s.clear(); ekRenderScanLista(); };
+  $id('selAll').onclick = () => { const t = rsSel[0].turno; EK.state.receptions.filter(r => r.turno === t).forEach(r => s.add(r.id)); ekRenderScanLista(); };
+  $id('selJ').onclick = () => {
+    const rs = ekSelRecs();
+    if (esJunta) { ekSeparar(rs); s.clear(); ekRenderScanLista(); ekToast(`${rs.length} guías separadas`, 'ok'); return; }
+    if (!ekSelMismoTurno(rs)) return;
+    if (n > 1) { ekJuntar(rs); ekToast(`${rs.length} guías juntas en una sola fila`, 'ok'); }
+    s.clear(); ekRenderScanLista(); ekOpenDetail(rs.map(r => r.id));
+  };
+  $id('selR').onclick = () => { const rs = ekSelRecs(); if (!ekSelMismoTurno(rs)) return; ekRotulosSheet(rs.map(r => r.id)); };
+  $id('selH').onclick = () => { const rs = ekSelRecs(); if (!ekSelMismoTurno(rs)) return; ekHojaSheet(rs); };
+  $id('selD').onclick = async () => { const ids = ekSelRecs().map(r => r.id); await ekBorrar(ids); if (!ids.some(i => ekRec(i))) { s.clear(); } ekRenderScanLista(); };
+}
 /* ============================================================
    ARRANQUE
    ============================================================ */
