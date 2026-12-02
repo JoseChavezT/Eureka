@@ -4283,9 +4283,24 @@ function ekCloseSheet(fromPop){
 /* ============================================================
    VALIDACIÓN DE UNA GUÍA (reglas de PalletFlow + reglas de EUREKA)
    ============================================================ */
+/* REGLA DE LA PLANTA: toda guía debe llegar a PACKING SAN FERNANDO (Santa Enriqueta, Alto Larán, Chincha)
+   y el destinatario debe ser 20451899881 PROCESADORA LARAN SAC. Si no, la guía no es para esta planta. */
+function ekDestino(texto){
+  const T = ekNorm(texto).replace(/\s+/g, ' ');
+  if (!T.trim()) return null;
+  const iL = T.search(/PUNTO\s*DE\s*LLEGADA/), seg = iL >= 0 ? T.slice(iL, iL + 320) : T;
+  const llegada = /SANTA\s*ENRIQUETA/.test(seg) && /ALTO\s*LARAN/.test(seg) && /CHINCHA/.test(seg);
+  const sinEsp = T.replace(/[\s.\-]/g, '');
+  const dest = /20451899881/.test(sinEsp) && /PROCESADORA\s*LARAN/.test(T);
+  const txt = iL >= 0 ? seg.replace(/^PUNTO\s*DE\s*LLEGADA\s*[:;.]?\s*/, '').split(/\s(?:DATOS|DESTINATARIO|MOTIVO|OBSERVACION|MODALIDAD|PUNTO DE PARTIDA|FECHA|PESO|UNIDAD)\b/)[0].slice(0, 110).trim() : '';
+  return { llegada, dest, llegadaTxt:txt };
+}
 function ekValidar(g, codigo, recId){
   const out = [];
   const master = EK.state.master || [];
+  const de = g._texto ? ekDestino(g._texto) : null;
+  if (de && !de.llegada) out.push({ nivel:'error', campo:'destino', lote:'—', txt:`Esta guía NO es para esta planta: el punto de llegada no es Packing San Fernando (Santa Enriqueta · Alto Larán · Chincha)${de.llegadaTxt ? '. Dice: ' + de.llegadaTxt : ''}.` });
+  if (de && !de.dest) out.push({ nivel:'error', campo:'destino', lote:'—', txt:'Esta guía NO es para esta planta: el destinatario no es 20451899881 PROCESADORA LARAN SAC.' });
   if (!String(g.numero_guia || '').trim()) out.push({ nivel:'error', campo:'guia', lote:'—', txt:'Falta el número de guía.' });
   if (master.length && g.lotes.length) {
     const v = validateGuideAgainstMaster(g.lotes, master, g.proveedor);
@@ -4532,6 +4547,8 @@ async function ekLeerArchivo(file, codigoTab){
       lotes: r.lotes.length ? r.lotes : ekGuiaVacia(codigoTab).lotes, _texto: texto, _avisos: r.avisos.slice(), _codigoLeido: r.codigo,
     });
     g.capacity = ekCapDe(r.codigo || codigoTab);
+    { const de = ekDestino(texto);
+      if (de && (!de.llegada || !de.dest)) g._avisos.unshift({ tipo:'error', txt:'⛔ Esta guía NO es para esta planta: ' + [!de.llegada ? 'el punto de llegada no es Packing San Fernando (Santa Enriqueta · Alto Larán · Chincha)' : '', !de.dest ? 'el destinatario no es 20451899881 PROCESADORA LARAN SAC' : ''].filter(Boolean).join(' y ') + '.' }); }
     if (!r.lotes.length) g._avisos.push({ tipo:'aviso', txt:'No encontré lotes con las reglas de este proveedor. Complétalos a mano y revisa "Texto leído" para ajustar las reglas.' });
     try { await pfUbicarLotes(file, true, g.lotes); } catch (e) {}
   } else {
