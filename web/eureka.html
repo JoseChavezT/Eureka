@@ -1364,6 +1364,12 @@ button:active:not(:disabled),.lr:active,.sc-row:active,.ctab:active{transform:sc
 .sc-prov .sc-mas{font-style:normal;font-weight:800;opacity:.5;margin:0 8px;font-size:18px;align-self:center}
 .sc-prov{display:flex;align-items:center;flex-wrap:wrap}
 .sc-jn{display:inline-flex;align-items:center;gap:5px;margin:2px 0 1px;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--c)}
+.hq{margin:0 0 14px}
+.hq-b{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:6px;margin-top:8px}
+.hq-b button{min-height:58px;border-radius:14px;background:var(--s2);color:var(--fg2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px;transition:background .2s,color .2s,transform .25s var(--k-spring)}
+.hq-b button b{font-family:var(--display);font-size:15px;font-weight:800;line-height:1.1;text-align:center}
+.hq-b button small{font-size:11px;opacity:.7}
+.hq-b button.on{background:var(--fg);color:var(--bg);transform:scale(1.03)}
 #ekcam{z-index:35;background:#000;padding:0;color:#fff}
 #ekcam [hidden]{display:none!important}
 #ekcam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
@@ -9333,6 +9339,52 @@ function ekPintarSelBar(){
   $id('selR').onclick = () => { const rs = ekSelRecs(); if (!ekSelMismoTurno(rs)) return; ekRotulosSheet(rs.map(r => r.id)); };
   $id('selH').onclick = () => { const rs = ekSelRecs(); if (!ekSelMismoTurno(rs)) return; ekHojaSheet(rs); };
   $id('selD').onclick = async () => { const ids = ekSelRecs().map(r => r.id); await ekBorrar(ids); if (!ids.some(i => ekRec(i))) { s.clear(); } ekRenderScanLista(); };
+}
+/* =====================================================================
+   EUREKA 12.9 — Hoja de peso POB / Sur Export: por separado o juntas (a elegir)
+   ===================================================================== */
+function ekNombreHoja(recs){
+  const f = String(ekFechaImpTexto()).split('/');
+  const cods = [...new Set(recs.map(r => r.codigo))];
+  const cod = cods.length > 1 ? (cods.includes('POB') && cods.includes('SRX') ? 'POB + SRX' : cods.join(' + ')) : cods[0];
+  return `Peso ${cod} - ${ekViajeDe(recs)}° VIAJE - ${String(f[0] || '').padStart(2, '0')}.${String(f[1] || '').padStart(2, '0')}.pdf`;
+}
+function ekHojaSheet(rs){
+  if (!rs.length) return;
+  const turno = rs[0].turno;
+  const todas = rs.slice().sort((a, b) => String(a.created).localeCompare(String(b.created)));
+  const mixta = todas.some(r => r.codigo === 'POB') && todas.some(r => r.codigo === 'SRX');
+  const OPS = [['POB', 'POB', r => r.codigo === 'POB'], ['SRX', 'Sur Export', r => r.codigo === 'SRX'], ['JUNTAS', 'POB + Sur Export', () => true]];
+  let que = mixta ? (EK.ui.hojaQue || 'JUNTAS') : 'JUNTAS';
+  const sel = [];   // se llena según la opción (ekViajeWire lo usa por referencia)
+  const llenar = () => { const f = (OPS.find(o => o[0] === que) || OPS[2])[2]; sel.splice(0, sel.length, ...todas.filter(f)); };
+  llenar();
+  const sub = () => sel.length > 1 ? `${sel.length} guías juntas` : esc(((sel[0] || {}).guias || []).map(g => g.numero_guia).join(', '));
+  const elegir = mixta ? `<div class="hq"><div class="fx-l">${ico('sheet', 'ico-sm')}¿Qué hoja quieres?</div>
+      <div class="hq-b">${OPS.map(([k, t]) => { const n = todas.filter(OPS.find(o => o[0] === k)[2]).length; return `<button data-hq="${k}" class="${k === que ? 'on' : ''}"><b>${t}</b><small>${n} guía${n === 1 ? '' : 's'}</small></button>`; }).join('')}</div></div>` : '';
+  const d = ekSheet(`<div class="sh"><div><h3>Hoja de peso</h3><p><span id="hjSub">${sub()}</span> · A4 echada</p></div><button class="ibtn" id="hjX" aria-label="Cerrar">${ico('x')}</button></div>
+    ${elegir}
+    ${ekFechaUI()}
+    ${ekViajeUI(sel)}
+    <div class="hj-acts"><button class="k-btn" id="hj4">${ico('scale', 'ico-sm')}Lista de pesaje</button><button class="k-btn pri" id="hj1">${ico('print', 'ico-sm')}Imprimir</button></div>`);
+  ekFechaWire(d); ekViajeWire(d, sel);
+  d.querySelectorAll('[data-hq]').forEach(b => b.onclick = () => {
+    que = EK.ui.hojaQue = b.dataset.hq; llenar();
+    d.querySelectorAll('[data-hq]').forEach(x => x.classList.toggle('on', x === b));
+    const v = ekViajeDe(sel); d.querySelectorAll('[data-vj]').forEach(x => x.classList.toggle('on', x.dataset.vj === v));
+    const n = d.querySelector('#vjN'); if (n) n.textContent = ekNombreHoja(sel);
+    const h = d.querySelector('#hjSub'); if (h) h.innerHTML = sub();
+  });
+  d.querySelector('#hjX').onclick = () => ekCloseSheet();
+  d.querySelector('#hj1').onclick = async () => {
+    const rs2 = sel.slice(); if (!rs2.length) return;
+    if (!(await ekPedirCorrelativos(rs2))) return;
+    const { vacios, llenos } = ekVaciosHoja(rs2);
+    if (llenos && vacios && !(await ekConfirm(`Faltan ${vacios} peso${vacios > 1 ? 's' : ''} por escribir. ¿Imprimir así?`, 'Imprimir'))) return;
+    ekCloseSheet(); ekUsarTurno(turno); ekBusy('Generando hoja de peso…');
+    try { await ekConFecha(() => generateHojaDePeso(rs2.flatMap(x => x.guias), ekNombreHoja(rs2))); } finally { ekBusy(null); }
+  };
+  d.querySelector('#hj4').onclick = async () => { const rs2 = sel.slice(); ekCloseSheet(); ekUsarTurno(turno); const keep = guides; guides = rs2.flatMap(x => x.guias); ekBusy('Generando lista…'); try { await ekConFecha(() => generateListaPesaje()); } finally { ekBusy(null); guides = keep; } };
 }
 /* ============================================================
    ARRANQUE
