@@ -22,6 +22,8 @@ import android.view.View;
 import android.view.WindowManager;
 import android.webkit.DownloadListener;
 import android.webkit.JavascriptInterface;
+import android.speech.tts.TextToSpeech;
+import java.util.Locale;
 import android.webkit.MimeTypeMap;
 import android.webkit.PermissionRequest;
 import android.webkit.ValueCallback;
@@ -452,7 +454,26 @@ public class MainActivity extends Activity {
         } });
     }
 
+    private TextToSpeech tts; private boolean ttsListo = false; private String ttsPend = null;
+    private void hablarNativo(final String t){
+        runOnUiThread(new Runnable(){ public void run(){
+            if (tts == null) {
+                ttsPend = t;
+                tts = new TextToSpeech(MainActivity.this, new TextToSpeech.OnInitListener(){ public void onInit(int st){
+                    if (st == TextToSpeech.SUCCESS) {
+                        ttsListo = true;
+                        try { int r = tts.setLanguage(new Locale("es", "PE")); if (r < 0) tts.setLanguage(new Locale("es")); } catch (Exception e) {}
+                        if (ttsPend != null) { tts.speak(ttsPend, TextToSpeech.QUEUE_FLUSH, null); ttsPend = null; }
+                    }
+                }});
+            } else if (ttsListo) tts.speak(t, TextToSpeech.QUEUE_FLUSH, null);
+            else ttsPend = t;
+        }});
+    }
     private class Bridge {
+        @JavascriptInterface
+        public void hablar(String t) { hablarNativo(t); }
+
         @JavascriptInterface
         public String saveFile(String name, String mime, String base64) {
             try {
