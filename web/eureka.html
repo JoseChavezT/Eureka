@@ -1380,18 +1380,6 @@ button:active:not(:disabled),.lr:active,.sc-row:active,.ctab:active{transform:sc
 .dz-box.mal{box-shadow:inset 3px 0 0 #E5252A}.dz-box.ok{box-shadow:inset 3px 0 0 #3ddc84}
 .dz-nota{font-size:12px;color:var(--fg3);margin:4px 2px 12px}
 @media (prefers-reduced-motion:reduce){.dz-pill{animation:none}}
-.wg-h.ap-h{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.ap-btn{font-family:var(--font);display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 14px;border-radius:999px;background:var(--acc,var(--fg));color:var(--acc-ink,var(--bg));font-weight:800;font-size:13px;letter-spacing:0;text-transform:none;flex:none}
-.ap-lleno{box-shadow:0 0 0 2px #3ddc84 !important;border-radius:14px;transition:box-shadow .25s}
-.ekh-row{position:relative}
-.ekh-row.ekh-on::before{content:'';position:absolute;left:0;top:10px;bottom:10px;width:4px;border-radius:4px;background:var(--acc,var(--fg))}
-.ekh-tag{flex:none;min-width:38px;height:28px;padding:0 7px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:11px;font-weight:800;color:var(--tc);background:color-mix(in srgb,var(--tc) 16%,transparent)}
-.ekh-t{min-width:0}
-.sc-row .ekh-t .ekh-tit{display:block;font-size:14px;line-height:1.25;white-space:normal !important;overflow:visible !important;text-overflow:clip !important;overflow-wrap:anywhere}
-.sc-row .ekh-t small{white-space:normal}
-.ekh-r{flex:none;display:flex;flex-direction:column;align-items:flex-end;line-height:1.05;margin-left:6px}
-.ekh-r b{font-size:18px;font-weight:800}
-.ekh-r span{font-size:10px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
 .scx-anim{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
 .scx>*:not(.scx-anim){position:relative;z-index:1}
 .scx.e-azar .scx-doc,.scx.e-azar .scx-arte{display:none!important}
@@ -1420,9 +1408,7 @@ button:active:not(:disabled),.lr:active,.sc-row:active,.ctab:active{transform:sc
 .sheet.open>*:not(.grab),.sheet.on>*:not(.grab){animation:ek13Sube .42s cubic-bezier(.16,1,.3,1) both}
 .sheet.open>:nth-child(2),.sheet.on>:nth-child(2){animation-delay:40ms}.sheet.open>:nth-child(3),.sheet.on>:nth-child(3){animation-delay:80ms}.sheet.open>:nth-child(n+4),.sheet.on>:nth-child(n+4){animation-delay:120ms}
 details[open]>:not(summary){animation:ek13Sube .28s cubic-bezier(.16,1,.3,1) both}
-.ekh-row{animation:ek13Sube .4s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(var(--i,0) * 30ms)}
-.ap-btn:active,.ekh-row:active{scale:.97}
-@media (prefers-reduced-motion:reduce){.toast,.sheet>*,details[open]>*,.ekh-row{animation:none!important}:where(.ibtn,.k-ib) svg{transition:none}}
+@media (prefers-reduced-motion:reduce){.toast,.sheet>*,details[open]>*{animation:none!important}:where(.ibtn,.k-ib) svg{transition:none}}
 #ekcam{z-index:35;background:#000;padding:0;color:#fff}
 #ekcam [hidden]{display:none!important}
 #ekcam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
@@ -1675,49 +1661,7 @@ if(document.readyState==='complete')fin();else window.addEventListener('load',fi
 <script>
 /* Variables compartidas con el motor de PalletFlow */
 let capacity = 248, guides = [], correlativoAutoState = {}, rotuloFechaAyer = false, rotuloFechaManualGlobal = null;
-const TTS_SCAN_OK = [
-  'Guía escaneada correctamente.',
-  'Todo en orden, guía leída sin problemas.',
-  'Perfecto, la guía quedó registrada sin errores.',
-  'Listo, guía correcta.',
-  'Guía leída con éxito, sin inconvenientes.',
-  "Guía en orden. Todo cuadra con el máster.", "Lectura limpia, sin observaciones.", "Guía aprobada. Puedes seguir.", "Todo correcto, la Fuerza está con esta guía.", "Sin novedades. Lotes y C L P en regla.", "Guía verificada. Destino y lotes correctos.", "Excelente, guía impecable.", "Recibida y conforme."
-];
-const TTS_ERROR_APERTURA = [
-  'Error detectado.',
-  'Atención, encontramos un problema.',
-  'Ojo, hay un inconveniente.',
-  'Cuidado, se encontró un error.',
-  'Aviso, algo no cuadra en esta guía.',
-  "Un momento, revisa esta guía.", "Detente un segundo, hay algo raro.", "Alerta en la guía.", "Esta guía necesita tu atención.", "Ojo con esta, no está completa.", "Algo no coincide con el máster."
-];
-const TTS_ERROR_MOTIVO = {
-  lote: ['error de lote', 'lote no encontrado', 'problema con el lote'],
-  clp: ['error de C L P', 'el C L P no coincide'],
-  clp_proveedor: ['el C L P pertenece a otro proveedor', 'error de C L P de proveedor'],
-  variedad: ['error de variedad', 'la variedad no coincide'],
-  duplicado: ['lote duplicado', 'hay un lote repetido'],
-};
-const TTS_ROTULOS_OK = ['Rótulos generados.', 'Listos los rótulos.', 'Ya se generaron los rótulos.', 'Rótulos descargados correctamente.',
-  "Rótulos listos para imprimir.", "Ya puedes pegar los rótulos.", "Rótulos generados con su correlativo.", "Listo, rótulos en camino a la impresora."
-];
-const TTS_HOJA_OK = ['Hoja de peso generada.', 'Ya está lista la hoja de peso.', 'Se generó la hoja de peso.', 'Descarga lista, hoja de peso.',
-  "Hoja de peso lista para la balanza.", "Ya tienes la hoja de peso.", "Hoja de peso descargada, a pesar.", "Lista la hoja, que no tiemble la balanza."
-];
-const TTS_CORRELATIVO_OK = ['Correlativo guardado.', 'Listo, correlativo actualizado.', 'Correlativo confirmado.',
-  "Correlativo en su lugar.", "Numeración al día.", "Correlativo guardado, seguimos."
-];
-const TTS_DESTINO_ERROR = [
-  'Alto ahí. Esta guía no es para nuestra planta:',
-  'Atención. Esta guía no va dirigida a Procesadora Larán:',
-  'Cuidado, guía equivocada. No corresponde a esta planta:',
-  'Detente. Esta carga no es para Santa Enriqueta:',
-  'Aviso importante. Esta guía tiene otro destino:',
-  'Ojo, esta guía no debería estar aquí:',
-];
-const TTS_EXCEL_OK = ['Correlativo actualizado desde el Excel.', 'Listo, se trajo el correlativo del Excel.', 'Sincronizado con el Excel.',
-  "Excel y PalletFlow, sincronizados.", "Datos del Excel cargados.", "Listo, el conteo quedó al día."
-];
+const TTS_ROTULOS_OK = [], TTS_HOJA_OK = [], TTS_CORRELATIVO_OK = [], TTS_EXCEL_OK = [];
 
 /* ===== MOTOR PALLETFLOW 43 (copiado tal cual; solo se agregó: jabas verdes de Diamond = 50 por pallet, como jarras) ===== */
 
@@ -4450,7 +4394,7 @@ async function ekLoad(){
     EK.state.reglas = Object.assign({}, { variedadAlias:{}, proveedorAlias:{}, capacidades:{ FF:248, DB:224, SRX:240, POB:240, VA:0, AF:0, MA:240 }, pesoMin:100, pesoMax:1500, kgJabaMin:1.8, kgJabaMax:3.4 }, s.reglas || {});
   }
   if (!Array.isArray(EK.state.master)) EK.state.master = clone(MASTER_DEFAULT);
-  if (!EK.state._maMaster) { try { pfMaAgregarAlMaster(EK.state.master); } catch (e) {} EK.state._maMaster = 1; } setTimeout(() => { try { ekHistLimpiar(); } catch (e) {} }, 0);
+  if (!EK.state._maMaster) { try { pfMaAgregarAlMaster(EK.state.master); } catch (e) {} EK.state._maMaster = 1; }
   (EK.state.receptions || []).forEach(r => { const p = ekProvPorCodigo(r.codigo); if (p) r.guias.forEach(g => { if (ekCodigoProveedor(g.proveedor) !== r.codigo) g.proveedor = p.nombre; }); });
   correlativoAutoState = EK.state.correlativoAutoState || (EK.state.correlativoAutoState = {});
   try { const t = localStorage.getItem('ek:tab'); if (t && tabCfg(t).codigo === t) EK.ui.tab = t; } catch (e) {}
@@ -4459,8 +4403,7 @@ async function ekLoad(){
 /* ============================================================
    PUENTE CON EL MOTOR DE PALLETFLOW
    ============================================================ */
-function speakRandom(lista){ if (!ekPref('voz', false) || !lista || !lista.length) return; ekVozFrase(lista); }
-function speak(t){ if (ekPref('voz', false) && t) ekHablar(t); }
+function speakRandom(){}
 function refreshView(){ ekRender(); }
 function pf2RenderHist(){}
 function pfPintarCorrPanel(){ if (EK.ui.settingsTab === 'turno') ekRenderSettings(); }
@@ -5694,7 +5637,7 @@ function ekExtrasUI(){
       ${sw('autoresp', 'Respaldo automático diario', 'Guarda una copia al abrir la app, una vez al día, en Descargas/EUREKA', false)}
       <button class="btn full" id="xShare">${ico('upload', 'ico-sm')}Enviar respaldo (WhatsApp, Drive…)</button></div>
     <div class="sec"><h4>Abrir guías desde otras apps</h4><div class="msgs"><div class="msg info"><span>En WhatsApp toca el PDF de la guía → <b>Abrir con</b> → <b>EUREKA</b>. También puedes usar <b>Compartir</b> → EUREKA (sirve con varios PDF o fotos a la vez). EUREKA detecta el proveedor y abre la revisión.</span></div></div></div>` : ''}
-    <div class="sec"><h4>Sonido y vibración</h4>${sw('vibrar', 'Vibrar al tocar botones', '10 ms en todos los botones · 30 ms en los grandes', true)}${sw('voz', 'Voz de avisos', 'Dice en voz alta si la guía salió bien o con error, y al generar rótulos y hojas. El aviso de guía equivocada suena siempre', false)}</div>
+    <div class="sec"><h4>Sonido y vibración</h4>${sw('vibrar', 'Vibrar al tocar botones', '10 ms en todos los botones · 30 ms en los grandes', true)}</div>
     ${ekPantallasUI()}
     ${ekColoresLotesUI()}
     <div class="sec"><h4>S Pen</h4><div class="tm-sw" style="display:block"><span>Efecto al pasar el lápiz<small>Foco: se apaga el resto de la pantalla · Brillo: se ilumina lo que está bajo el lápiz</small></span>
@@ -5765,6 +5708,7 @@ const EK_GRAF = [
   { k:'kl',      icon:'kilos', t:'Kilos por lote',             d:'Peso neto ingresado por lote' },
 ];
 const EK_RUEDA = [
+  { k:'hf',     icon:'hojafoto', t:'Hoja por foto',  d:'Foto de la hoja llenada → PDF por WhatsApp' },
   { k:'master', icon:'db',       t:'Máster',         d:'Lotes, variedades, SENASA y CLP' },
   { k:'corr',   icon:'tag',      t:'Correlativos',   d:'Lo que ya se imprimió en el turno' },
 ];
@@ -6025,7 +5969,7 @@ function ekRenderScan(){
     <div class="sc-body" id="scBody">
       <div class="sc-grid">${tiles.map(([k, i, t, d, c], n) => `<button class="sc-tile k-in ${c || ''}" style="--i:${n}" data-sc="${k}"><i>${ico(i)}</i><span><b>${t}</b><small>${d}</small></span></button>`).join('')}</div>
       <div class="sc-note">${ico('alert', 'ico-sm')}<span>Diamond Bridge: elige sus PDF juntos y quedan en una sola recepción.</span></div>
-      <div class="sc-search k-in" style="--i:4">${ico('search', 'ico-sm')}<input id="scQ" type="search" placeholder="Buscar guía, proveedor, lote o correlativo" value="${esc(q)}" autocomplete="off"></div>
+      <div class="sc-search k-in" style="--i:4">${ico('search', 'ico-sm')}<input id="scQ" type="search" placeholder="Buscar guía, lote o variedad" value="${esc(q)}" autocomplete="off"></div>
       <div id="scList"></div>
     </div>`;
   el.querySelectorAll('[data-sc]').forEach(b => b.onclick = () => {
@@ -6262,7 +6206,7 @@ async function ekLeerConIA(id, gi){
     // destino leído por la IA (punto de llegada y destinatario)
     g._destinoIA = { punto_llegada:String(j.punto_llegada || ''), destinatario_ruc:String(j.destinatario_ruc || '').replace(/\D/g, ''), destinatario:String(j.destinatario || '') };
     try { pfMaNormalizar(g.proveedor, g.lotes); } catch (e) {}
-    if (ekDestinoMal(g)) { ekVozDestino(ekDestinoMal(g)); setTimeout(() => ekDestinoAlerta(g, r.codigo), 600); }
+    if (ekDestinoMal(g)) { setTimeout(() => ekDestinoAlerta(g, r.codigo), 600); }
     ekSave(); ekRenderDetail(); ekRender(); ekToast('Guía leída con IA', 'ok');
   } catch (e) {
     const msg = String(e && e.message || e);
@@ -6476,7 +6420,7 @@ function ekIaWire(el){
    - Guía: filas de lotes (correlativo arriba, lote debajo), cada fila se edita
    - Rótulos: solo de la(s) guía(s) abierta(s)
    ============================================================ */
-const EK_NAV6 = [['scan', 'layers', 'Guías'], ['ub', 'almacen', 'Almacén'], ['plus', 'plus', ''], ['ingreso', 'bars', 'Ingreso'], ['mas', 'dots', 'Más']];
+const EK_NAV6 = [['scan', 'layers', 'Guías'], ['ub', 'almacen', 'Almacén'], ['plus', 'plus', ''], ['hf', 'hojafoto', 'Hoja foto'], ['mas', 'dots', 'Más']];
 const EK_OPS_MAS = () => [
   { k:'cfg',    icon:'gear', t:'Ajustes',      run:() => { const go = () => ekOpenSettings(); if (EKS.modo !== 'scan') { ekIr('scan'); setTimeout(go, 160); } else go(); } },
   { k:'graf',   icon:'bars', t:'Gráficos',     run:() => ekGraficos() },
@@ -6489,7 +6433,7 @@ const EK_OPS_PLUS = () => [
   { k:'man', icon:'pencil', t:'Manual', run:() => ekOpenReview([ekGuiaVacia(EK.ui.tab)], { nuevo:true, source:'manual' }) },
 ];
 function ekNavActivo(){
-  if (EKS.modo === 'scan' || EKS.modo === 'ub' || EKS.modo === 'ingreso') return EKS.modo;
+  if (EKS.modo === 'scan' || EKS.modo === 'ub' || EKS.modo === 'hf') return EKS.modo;
   return 'mas';
 }
 function ekNavPintar(){
@@ -6546,7 +6490,7 @@ function ekRenderScan(){
   el.innerHTML = `<div class="sc-head"><div><h1 class="eu-gold">EUREKA</h1><p>Guías por turno · toca + para escanear</p></div>
       <button class="sc-cfg" id="scCfg" aria-label="Ajustes">${ico('gear')}</button></div>
     <div class="sc-body" id="scBody">
-      <div class="sc-search k-in" style="--i:0">${ico('search', 'ico-sm')}<input id="scQ" type="search" placeholder="Buscar guía, proveedor, lote o correlativo" value="${esc(q)}" autocomplete="off"></div>
+      <div class="sc-search k-in" style="--i:0">${ico('search', 'ico-sm')}<input id="scQ" type="search" placeholder="Buscar guía, lote o variedad" value="${esc(q)}" autocomplete="off"></div>
       <div class="sc-tip k-in" style="--i:1">${ico('layers', 'ico-sm')}<span>Mantén presionada una guía para seleccionarla y juntarla con otras.</span></div>
       <div id="scList"></div>
     </div>
@@ -9655,17 +9599,6 @@ function ekDestinoDe(g){
   return { llegada, dest, llegadaTxt: llegIA || (de && de.llegadaTxt) || '', destTxt: [rucIA, nomIA].filter(Boolean).join(' ') || (de && de.destTxt) || '' };
 }
 function ekDestinoMal(g){ const de = ekDestinoDe(g); return de && (!de.llegada || !de.dest) ? de : null; }
-const EK_VOZ_DESTINO = ['Alto ahí. Esta guía no es para nuestra planta:', 'Atención. Esta guía no va dirigida a Procesadora Larán:', 'Cuidado, guía equivocada. No corresponde a esta planta:', 'Detente. Esta carga no es para Santa Enriqueta:', 'Aviso importante. Esta guía tiene otro destino:', 'Ojo, esta guía no debería estar aquí:'];
-let _ekVozUlt = -1;
-// La voz avisa SIEMPRE (con cualquier usuario y aunque la voz esté apagada)
-function ekHablar(t){
-  try { if (window.EurekaAndroid && EurekaAndroid.hablar) { EurekaAndroid.hablar(t); return; } } catch (e) {}
-  try { const u = new SpeechSynthesisUtterance(t); u.lang = 'es-PE'; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {}
-}
-function ekVozDestino(de){
-  let i; do { i = Math.floor(Math.random() * EK_VOZ_DESTINO.length); } while (i === _ekVozUlt && EK_VOZ_DESTINO.length > 1);
-  _ekVozUlt = i; ekHablar(EK_VOZ_DESTINO[i] + ' ' + ekDestinoMotivo(de) + '.');
-}
 function ekDestinoAlerta(g, codigo){
   const de = ekDestinoMal(g); if (!de) return;
   const prov = (ekProvPorCodigo(codigo || g._codigoLeido) || {}).nombre || g.proveedor || '';
@@ -9677,13 +9610,13 @@ function ekDestinoAlerta(g, codigo){
     <button class="k-btn pri" id="dzOk" style="width:100%">Entendido</button>`);
   d.querySelector('#dzX').onclick = d.querySelector('#dzOk').onclick = () => ekCloseSheet();
 }
-// Al escanear: alerta + voz (va primero que cualquier otro aviso)
+// Al escanear: alerta (va primero que cualquier otro aviso)
 const _ekOpenReview0 = ekOpenReview;
 ekOpenReview = function(guias, opts){
   _ekOpenReview0(guias, opts);
   if (!opts || !opts.nuevo) return;
   const mala = (guias || []).find(ekDestinoMal);
-  if (mala) setTimeout(() => { ekVozDestino(ekDestinoMal(mala)); ekDestinoAlerta(mala, mala._codigoLeido); }, 450);
+  if (mala) setTimeout(() => { ekDestinoAlerta(mala, mala._codigoLeido); }, 450);
 };
 // Etiqueta roja fija sobre el número de guía
 const _ekRenderDetail0 = ekRenderDetail;
@@ -9697,433 +9630,6 @@ ekRenderDetail = function(){
     pill.onclick = e => { e.stopPropagation(); ekDestinoAlerta(A.g, A.r.codigo); };
     num.parentNode.insertBefore(pill, num);
   } catch (e) { console.error(e); }
-};
-/* =====================================================================
-   EUREKA 13.0 — AÑADIR PESO (reemplaza "Hoja de peso por foto")
-   En Pesos, cada guía tiene "Añadir peso": PDF de hoja de peso de PalletFlow (exacto, sin IA),
-   foto/PDF escaneado (IA, si hay clave) o el archivo de la app de pesaje (.json, sin IA).
-   ===================================================================== */
-window.EKAP = (function(){
-  const PEND_KEY = 'pf:pesosApk';
-  const soloNum = t => String(t || '').replace(/\D/g, '');
-  const normCor = c => String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^([A-Z]+)0*(\d)/, '$1$2');
-  const normLote = (l, c) => (String(l || '') + String(c || '')).toUpperCase().replace(/[^A-Z0-9]/g, '');
-  function pesoTxt(v, tipo){
-    let t = String(v == null ? '' : v).trim().replace(',', '.').replace(/[^\d.]/g, '');
-    if (!t) return '';
-    if (!t.includes('.')) { if (tipo === 'b' && t.length === 4) t = t.slice(0, 3) + '.' + t.slice(3); if (tipo === 'p' && t.length === 3) t = t.slice(0, 2) + '.' + t.slice(2); }
-    return t;
-  }
-  // guías candidatas: las del mismo turno (las de Pesos primero)
-  function guiasTurno(g){
-    let recs = []; try { recs = ekPesoRecs() || []; } catch (e) {}
-    const dueno = g && EK.state.receptions.find(r => r.guias.includes(g));
-    if (dueno && !recs.includes(dueno)) recs = [dueno].concat(recs);
-    const t = recs[0] && recs[0].turno;
-    const otras = EK.state.receptions.filter(r => r.turno === t && !recs.includes(r));
-    return recs.concat(otras).flatMap(r => r.guias.map(g => ({ r, g })));
-  }
-  function gruposDeGuia(g){
-    const rows = getHojaRows(g), out = []; let act = null;
-    rows.forEach((r, i) => {
-      if (r.groupEnd && !r.campo && !r.correlativoCode && (r.jabas === '' || r.jabas == null)) { act = null; return; }
-      if (!act || r.campo || r.correlativoCode) { act = { cor:normCor(r.correlativoCode), lote:normLote(r.campo, r.codigo), filas:[] }; out.push(act); }
-      act.filas.push(i);
-    });
-    return { rows, grupos:out };
-  }
-  function buscarGuia(h, lista){
-    let mejor = null, punt = 0;
-    lista.forEach(o => {
-      let pt = 0; const { grupos } = gruposDeGuia(o.g);
-      h.lotes.forEach(l => { const c = normCor(l.correlativo); if (c.replace(/^[A-Z]+/, '') && grupos.some(x => x.cor === c)) pt += 3; else if (grupos.some(x => x.lote && x.lote === normLote(l.lote, l.codigo))) pt += 1; });
-      const gn = soloNum(o.g.numero_guia), hn = soloNum(h.guia);
-      if (gn && hn && (gn.endsWith(hn) || hn.endsWith(gn))) pt += 4;
-      if (pt > punt) { punt = pt; mejor = o; }
-    });
-    return mejor;
-  }
-  function guiaExacta(h, lista){
-    const hn = soloNum(h.guia); if (!hn) return null;
-    return lista.find(o => { const gn = soloNum(o.g.numero_guia); return gn && (gn.endsWith(hn) || hn.endsWith(gn)); }) || null;
-  }
-  // pasa los pallets de una hoja del archivo a la hoja de peso de la guía g
-  function aplicar(h, g){
-    const { rows, grupos } = gruposDeGuia(g);
-    let usados = new Set(), puestos = 0, sinLugar = 0, jabCambio = 0, filasMas = 0, filasMenos = 0;
-    const plan = {};
-    h.lotes.forEach((l, li) => {
-      const c = normCor(l.correlativo), lt = normLote(l.lote, l.codigo);
-      let k = grupos.findIndex((x, j) => !usados.has(j) && c.replace(/^[A-Z]+/, '') && x.cor === c);
-      if (k < 0) k = grupos.findIndex((x, j) => !usados.has(j) && x.lote && x.lote === lt);
-      if (k < 0 && !usados.has(li) && grupos[li]) k = li;
-      if (k < 0) { sinLugar += l.pallets.length; return; }
-      usados.add(k); plan[k] = l.pallets;
-    });
-    const inicio = {}; grupos.forEach((x, k) => { inicio[x.filas[0]] = k; });
-    const enGrupo = new Set(); grupos.forEach(x => x.filas.forEach(i => enGrupo.add(i)));
-    const nuevas = [];
-    rows.forEach((r, i) => {
-      if (enGrupo.has(i) && inicio[i] == null) return;
-      if (inicio[i] == null) { nuevas.push(r); return; }
-      const k = inicio[i], pal = plan[k];
-      const filas = grupos[k].filas.map(j => rows[j]);
-      if (pal) {
-        while (filas.length < pal.length) { filas.push({ lote:'', campo:'', codigo:'', clp:'', pesoBruto:'', pesoPalet:'', jabas:'', obs:'', extra:true }); filasMas++; }
-        while (filas.length > pal.length && filas.length > 1) {
-          const u = filas[filas.length - 1];
-          if (String(u.pesoBruto || '').trim() || String(u.pesoPalet || '').trim()) break;
-          filas.pop(); filasMenos++;
-        }
-        pal.forEach((pp, pi) => {
-          const f = filas[pi]; if (!f) { sinLugar++; return; }
-          f.pesoBruto = pp.b; f.pesoPalet = pp.p; f.pesT = Date.now() + pi; puestos++;
-          const jt = String(pp.jabas == null ? '' : pp.jabas).trim();
-          if (jt !== '' && !isNaN(parseInt(jt, 10))) { const jn = parseInt(jt, 10); if (String(f.jabas) !== String(jn)) { f.jabas = jn; jabCambio++; } }
-        });
-      }
-      filas.forEach(f => nuevas.push(f));
-    });
-    if (filasMas || filasMenos) {
-      const G2 = []; let act = null;
-      nuevas.forEach(r => {
-        if (r.groupEnd && !r.campo && !r.correlativoCode && (r.jabas === '' || r.jabas == null)) { act = null; return; }
-        if (!act || r.campo || r.correlativoCode) { act = []; G2.push(act); }
-        act.push(r);
-      });
-      G2.forEach(fs => fs.forEach(r => { r.obs = ''; }));
-      if (isFFProv(g.proveedor)) G2.forEach(fs => { if (fs.length > 2) fs[fs.length - 1].obs = String(fs.length); });
-      else { const todas = G2.flat(); if (todas.length) todas[todas.length - 1].obs = String(todas.length); }
-    }
-    nuevas.forEach((r, i) => { const nx = nuevas[i + 1]; if (r.groupEnd == null) r.groupEnd = !nx || !!nx.campo; });
-    g.hojaPesoOverride = nuevas;
-    const det = [jabCambio ? `${jabCambio} con jabas cambiadas` : '', filasMas ? `${filasMas} ${filasMas === 1 ? 'pallet agregado' : 'pallets agregados'}` : '',
-      filasMenos ? `${filasMenos} ${filasMenos === 1 ? 'fila quitada' : 'filas quitadas'}` : '', sinLugar ? `${sinLugar} sin lugar` : ''].filter(Boolean);
-    return { puestos, txt:`${puestos} pesos pasados${det.length ? ' · ' + det.join(' · ') : ''}` };
-  }
-  // ---------- archivo de la app de pesaje (.json) ----------
-  function hojasDeApk(d){
-    return (d.hojas || []).map(h => ({
-      guia:h.guia || '', proveedor:String(h.proveedor || '').toUpperCase(), viaje:String(h.viaje || '').replace(/\D/g, ''),
-      lotes:(h.lotes || []).map(l => ({ correlativo:String(l.correlativo || '').toUpperCase(), lote:String(l.lote || ''), codigo:String(l.codigo || ''), clp:String(l.clp || ''), variedad:String(l.variedad || '').toUpperCase(),
-        pallets:(l.pallets || []).map(pp => ({ jabas:String(pp.jabas == null ? '' : pp.jabas), b:pesoTxt(pp.b, 'b'), p:pesoTxt(pp.p, 'p') })) })).filter(l => l.pallets.length)
-    })).filter(h => h.lotes.length);
-  }
-  function pendientes(){ try { const x = JSON.parse(localStorage.getItem(PEND_KEY) || 'null'); if (x && Date.now() - x.t < 3 * 864e5) return x; localStorage.removeItem(PEND_KEY); } catch (e) {} return null; }
-  function guardarPend(hojas){ try { if (hojas.length) localStorage.setItem(PEND_KEY, JSON.stringify({ t:Date.now(), hojas })); else localStorage.removeItem(PEND_KEY); } catch (e) {} }
-  // las guías del .json que aún no se escaneaban se llenan solas al escanearlas
-  function aplicarPendientes(avisar){
-    const P = pendientes(); if (!P) return 0;
-    const lista = EK.state.receptions.flatMap(r => r.guias.map(g => ({ r, g })));
-    let n = 0; const quedan = [];
-    P.hojas.forEach(h => { const o = guiaExacta(h, lista); if (o) { aplicar(h, o.g); n++; } else quedan.push(h); });
-    if (n) { guardarPend(quedan); ekSave(); if (avisar) ekToast(`Pesos de la app pasados a ${n} guía${n === 1 ? '' : 's'}`, 'ok'); }
-    return n;
-  }
-  // ---------- hoja de peso en PDF hecha por PalletFlow (exacta, por posición de columnas) ----------
-  async function hojasDeTextoPdf(f){
-    const NS = window.PDFJS; if (!NS) return null;
-    if ('disableWorker' in NS) NS.disableWorker = true;
-    const task = NS.getDocument({ data:new Uint8Array(await f.arrayBuffer()) }); const pdf = await (task.promise || task);
-    const porGuia = new Map(), orden = [];
-    const norm = t => String(t || '').toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim();
-    try {
-      for (let pg = 1; pg <= Math.min(pdf.numPages || 1, 8); pg++) {
-        const page = await pdf.getPage(pg); let vp = null; try { vp = page.getViewport({ scale:1 }); } catch (e) {} if (!vp || !isFinite(vp.width)) vp = page.getViewport(1);
-        const tc = await page.getTextContent();
-        const T = (NS.Util && NS.Util.transform) ? NS.Util.transform : ((a, b) => [a[0]*b[0]+a[2]*b[1], a[1]*b[0]+a[3]*b[1], a[0]*b[2]+a[2]*b[3], a[1]*b[2]+a[3]*b[3], a[0]*b[4]+a[2]*b[5]+a[4], a[1]*b[4]+a[3]*b[5]+a[5]]);
-        const it = tc.items.filter(i => String(i.str || '').trim()).map(i => { const m = T(vp.transform, i.transform), w = (i.width || 0) * (vp.scale || 1);
-          return { s:String(i.str).trim(), x0:m[4], x1:m[4] + w, xc:m[4] + w / 2, y:m[5], h:Math.hypot(m[2], m[3]) || 8 }; });
-        const cabs = it.filter(i => norm(i.s) === 'CORRELATIVO').sort((a, b) => a.y - b.y || a.x0 - b.x0);
-        if (!cabs.length) continue;
-        cabs.forEach(cab => {
-          const der = cabs.filter(c => Math.abs(c.y - cab.y) < 4 && c.x0 > cab.x0 + 20).sort((a, b) => a.x0 - b.x0)[0];
-          const xMax = der ? der.x0 - 4 : vp.width;
-          const abajo = cabs.filter(c => c.y > cab.y + 4 && c.x0 > cab.x0 - 30 && c.x0 < xMax).sort((a, b) => a.y - b.y)[0];
-          const yMax = abajo ? abajo.y - abajo.h * 2.2 : vp.height;
-          const enCol = i => i.x0 >= cab.x0 - 6 && i.xc < xMax;
-          const nombres = { 'CORRELATIVO':'cor', 'LOTE':'lote', 'CODIGO':'cod', 'CLP':'clp', 'P. BRUTO':'b', 'P. PALLET':'p', 'JABAS':'jab', 'OBS.':'obs', 'OBS':'obs' };
-          const cols = it.filter(i => Math.abs(i.y - cab.y) < 4 && enCol(i) && nombres[norm(i.s)]).map(i => ({ k:nombres[norm(i.s)], xc:i.xc }));
-          if (!cols.some(c => c.k === 'b')) return;
-          const enc = it.filter(i => enCol(i) && i.y < cab.y - 2 && i.y > cab.y - 60).sort((a, b) => b.y - a.y);
-          const gTxt = (enc.map(i => i.s).find(t => /[A-Z]{1,4}\d{0,3}\s*-\s*\d{2,}/i.test(t)) || '').replace(/\s*\(contin.*$/i, '').replace(/^gu[ií]a:?\s*/i, '').trim();
-          const provTxt = (enc.map(i => i.s).find(t => /^(POB|SUR ?EXPORT|FAMILY|DIAMOND|VALLE AZUL|ALLPA|MARIPOSA)/i.test(t)) || '');
-          const celdas = it.filter(i => enCol(i) && i.y > cab.y + 3 && i.y < yMax && !/PACKING SAN FERNANDO|RECEPCION DE MATERIA|By:/i.test(i.s)).sort((a, b) => a.y - b.y || a.x0 - b.x0);
-          const filas = [];
-          celdas.forEach(c => { let fl = filas[filas.length - 1]; if (!fl || Math.abs(c.y - fl.y) > Math.max(3, c.h * .55)) filas.push(fl = { y:c.y, v:{} });
-            const col = cols.reduce((m, k) => Math.abs(k.xc - c.xc) < Math.abs(m.xc - c.xc) ? k : m, cols[0]);
-            fl.v[col.k] = fl.v[col.k] ? fl.v[col.k] + ' ' + c.s : c.s; });
-          const clave = (gTxt || ('tabla' + orden.length)).replace(/\s+/g, '').toUpperCase();
-          let h = porGuia.get(clave); if (!h) { h = { guia:gTxt, proveedor:provTxt, viaje:'', lotes:[] }; porGuia.set(clave, h); orden.push(clave); }
-          let lote = h.lotes[h.lotes.length - 1] || null;
-          filas.forEach(fl => {
-            const v = fl.v, num = t => /^\d[\d,]*(\.\d+)?$/.test(String(t || '').trim());
-            if (v.cor || v.lote) { lote = { correlativo:String(v.cor || '').toUpperCase(), lote:v.lote || '', codigo:v.cod || '', clp:v.clp || '', variedad:/[A-Z]{3,}/i.test(v.obs || '') ? String(v.obs).toUpperCase() : '', pallets:[] }; h.lotes.push(lote); }
-            if (!lote) return;
-            if (!(num(v.b) || num(v.p) || num(v.jab))) return;   // las filas solo con el total en OBS. no son pallets
-            lote.pallets.push({ jabas:num(v.jab) ? String(v.jab).replace(/,/g, '') : '', b:num(v.b) ? String(v.b).replace(/,/g, '') : '', p:num(v.p) ? String(v.p).replace(/,/g, '') : '' });
-          });
-        });
-      }
-    } finally { try { pdf.destroy && pdf.destroy(); } catch (e) {} }
-    const hojas = orden.map(k => porGuia.get(k)).map(h => Object.assign(h, { lotes:h.lotes.filter(l => l.pallets.length) })).filter(h => h.lotes.length);
-    return hojas.length ? hojas : null;
-  }
-  // ---------- foto o PDF escaneado: IA ----------
-  function primerJson(t){
-    const i = t.indexOf('{'); if (i < 0) throw new Error('la IA respondió sin datos');
-    let prof = 0, enTxt = false, e2 = false;
-    for (let k = i; k < t.length; k++) {
-      const c = t[k];
-      if (enTxt) { if (e2) e2 = false; else if (c === '\\') e2 = true; else if (c === '"') enTxt = false; continue; }
-      if (c === '"') enTxt = true; else if (c === '{') prof++; else if (c === '}') { prof--; if (prof === 0) return JSON.parse(t.slice(i, k + 1)); }
-    }
-    throw new Error('la IA respondió incompleto; vuelve a intentarlo');
-  }
-  function jpegsDePdf(u8){
-    const out = [], n = u8.length;
-    const esStream = i => u8[i] === 0x73 && u8[i+1] === 0x74 && u8[i+2] === 0x72 && u8[i+3] === 0x65 && u8[i+4] === 0x61 && u8[i+5] === 0x6D;
-    for (let i = 0; i < n - 12; i++) {
-      if (!esStream(i) || (i > 2 && u8[i-1] === 0x64 && u8[i-2] === 0x6E && u8[i-3] === 0x65)) continue;
-      let j = i + 6; if (u8[j] === 0x0D) j++; if (u8[j] === 0x0A) j++;
-      if (!(u8[j] === 0xFF && u8[j+1] === 0xD8 && u8[j+2] === 0xFF)) continue;
-      let k = j + 3, fin = -1;
-      for (; k < n - 9; k++) { if (u8[k] === 0x65 && u8[k+1] === 0x6E && u8[k+2] === 0x64 && u8[k+3] === 0x73 && u8[k+4] === 0x74 && u8[k+5] === 0x72) break; }
-      for (let m = k; m > j; m--) { if (u8[m-1] === 0xFF && u8[m] === 0xD9) { fin = m + 1; break; } }
-      if (fin > j && fin - j > 20000) out.push(new Blob([u8.slice(j, fin)], { type:'image/jpeg' }));   // solo fotos grandes (no logos)
-      i = k;
-    }
-    return out;
-  }
-  async function achicar(blob, max){
-    const url = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(blob); });
-    const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('no se pudo abrir la imagen')); i.src = url; });
-    const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
-    c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
-    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
-    return c.toDataURL('image/jpeg', .88).split(',')[1];
-  }
-  const PROMPT = `Esta es una HOJA DE PESO de recepción de arándanos (formato PalletFlow), impresa y llenada A MANO.
-Columnas impresas: CORRELATIVO | LOTE | CÓDIGO | CLP | P. BRUTO | P. PALLET | JABAS | OBS.
-- Cada lote es un bloque: su PRIMERA fila trae el correlativo impreso en un cuadrito sombreado (ej "SE-0020", "ES-1256", "CN-0003"; a veces solo el prefijo "ES-" y el número escrito a mano), el lote, código y CLP. Las filas siguientes del bloque son los demás pallets de ese lote (lote/código vacíos). Al final de cada bloque hay una fila en blanco, separada por una raya gruesa.
-- P. BRUTO y P. PALLET están escritos A MANO, uno por pallet. Léelos con cuidado, dígito por dígito.
-- Si un peso está TACHADO y reescrito (al lado o en la fila en blanco de abajo), usa el valor reescrito, en el MISMO pallet que el tachado. No agregues la fila en blanco como pallet.
-- Copia los números tal como están escritos: si tienen punto o coma decimal, respétalo (usa punto). Si no tienen punto, devuélvelos sin punto.
-- Si un peso no se puede leer, pon "" y agrégalo en "dudas".
-- La hoja puede tener dos mitades (izquierda y derecha) o varias páginas: cada mitad/página puede ser otra guía. Lee de arriba hacia abajo, primero la mitad izquierda.
-En "proveedor" pon el nombre grande impreso arriba de esa mitad de la hoja. En "variedad" la variedad escrita en OBS. de la primera fila del lote.
-Responde SOLO con JSON válido, sin texto extra:
-{"hojas":[{"guia":"número de guía del encabezado o ''","proveedor":"","viaje":"","lotes":[{"correlativo":"SE-0020","lote":"M1","codigo":"S1","clp":"01","variedad":"SEKOYA POP","pallets":[{"jabas":"240","peso_bruto":"4565","peso_pallet":"156"}]}]}],"dudas":["..."]}`;
-  async function leerIA(fs){
-    const k = ekIaClave();
-    if (!k) throw new Error('para leer una foto hace falta la clave de Claude (Ajustes → IA). Un PDF de PalletFlow o el archivo .json se leen sin IA');
-    const bloques = [];
-    for (const f of fs.slice(0, 6)) {
-      const esPdf = f.type === 'application/pdf' || /\.pdf$/i.test(f.name);
-      if (!esPdf) { bloques.push({ type:'image', source:{ type:'base64', media_type:'image/jpeg', data:await achicar(f, 2200) } }); continue; }
-      const fotos = jpegsDePdf(new Uint8Array(await f.arrayBuffer()));
-      if (fotos.length) { for (const x of fotos.slice(0, 6)) bloques.push({ type:'image', source:{ type:'base64', media_type:'image/jpeg', data:await achicar(x, 2200) } }); }
-      else bloques.push({ type:'document', source:{ type:'base64', media_type:'application/pdf', data:await fileToBase64(f) } });
-    }
-    const r = await fetch('https://api.anthropic.com/v1/messages', { method:'POST',
-      headers:{ 'Content-Type':'application/json', 'x-api-key':k, 'anthropic-version':'2023-06-01', 'anthropic-dangerous-direct-browser-access':'true' },
-      body:JSON.stringify({ model:'claude-sonnet-5', max_tokens:6000, messages:[{ role:'user', content:[...bloques, { type:'text', text:PROMPT }] }] }) });
-    let d = null; try { d = await r.json(); } catch (e) {}
-    if (!r.ok || (d && d.error)) throw new Error('la IA no respondió (' + (d && d.error ? (d.error.message || d.error.type) : 'código ' + r.status) + ')');
-    return primerJson(((d && d.content) || []).map(c => c.text || '').join('').replace(/```json|```/g, ''));
-  }
-  async function hojasDeArchivos(files){
-    const lista = Array.from(files || []);
-    const json = lista.find(f => /\.json$/i.test(f.name) || f.type === 'application/json');
-    if (json) {
-      let d = null; try { d = JSON.parse(await json.text()); } catch (e) {}
-      if (!d || d.tipo !== 'pesos-apk' || !Array.isArray(d.hojas)) throw new Error('no es un archivo de pesos de la app de pesaje');
-      const hojas = hojasDeApk(d); if (!hojas.length) throw new Error('el archivo no trae pesos');
-      return { hojas, apk:true };
-    }
-    const fs = lista.filter(f => /pdf|image/.test(f.type) || /\.(pdf|jpe?g|png|webp|heic)$/i.test(f.name));
-    if (!fs.length) throw new Error('elige un PDF, una foto o el archivo de la app (.json)');
-    const deTexto = [];
-    for (const f of fs) { if (f.type === 'application/pdf' || /\.pdf$/i.test(f.name)) { try { const hs = await hojasDeTextoPdf(f); if (hs) deTexto.push(...hs); } catch (e) { console.warn('hoja pdf', e); } } }
-    if (deTexto.length && fs.every(f => f.type === 'application/pdf' || /\.pdf$/i.test(f.name))) return { hojas:deTexto, apk:false, texto:true };
-    const d = await leerIA(fs);
-    const hojas = (d.hojas || []).map(h => ({ guia:h.guia || '', proveedor:h.proveedor || '', viaje:String(h.viaje || '').replace(/\D/g, ''),
-      lotes:(h.lotes || []).map(l => ({ correlativo:String(l.correlativo || '').toUpperCase(), lote:l.lote || '', codigo:l.codigo || '', clp:l.clp || '', variedad:String(l.variedad || '').toUpperCase(),
-        pallets:(l.pallets || []).map(pp => ({ jabas:String(pp.jabas == null ? '' : pp.jabas), b:pesoTxt(pp.peso_bruto, 'b'), p:pesoTxt(pp.peso_pallet, 'p') })) })).filter(l => l.pallets.length) })).filter(h => h.lotes.length);
-    if (!hojas.length) throw new Error('no encontré pesos en la hoja. ¿Es la correcta y se ve completa?');
-    return { hojas, apk:false };
-  }
-  // Añadir peso a la guía g (y a otras guías del turno que traiga el archivo)
-  async function anadirPeso(files, g){
-    const R = await hojasDeArchivos(files), hojas = R.hojas, lista = guiasTurno(g);
-    hojas.forEach(h => { const o = R.apk ? guiaExacta(h, lista) : (guiaExacta(h, lista) || buscarGuia(h, lista)); h.g = o ? o.g : null; });
-    if (g && !hojas.some(h => h.g === g)) {
-      const otraGuia = h => { const hn = soloNum(h.guia); return !!hn && lista.some(o => { if (o.g === g) return false; const xn = soloNum(o.g.numero_guia); return xn && (xn.endsWith(hn) || hn.endsWith(xn)); }); };
-      const cand = hojas.filter(h => R.apk ? !soloNum(h.guia) : (!otraGuia(h) && (hojas.length === 1 || !h.g)));
-      if (cand.length === 1) cand[0].g = g;
-    }
-    const vistas = new Set(); hojas.forEach(h => { if (h.g && vistas.has(h.g)) h.g = null; else if (h.g) vistas.add(h.g); });
-    let propia = null; const otras = [];
-    hojas.forEach(h => { if (!h.g) return; const r = aplicar(h, h.g); h.aplicada = true; if (h.g === g) propia = r; else otras.push(h.g.numero_guia || ''); });
-    if (R.apk) { const pend = pendientes(), viejas = pend ? pend.hojas : []; guardarPend(viejas.concat(hojas.filter(h => !h.aplicada).map(h => Object.assign({}, h, { g:undefined })))); }
-    ekSave();
-    return { propia, otras, pend:hojas.filter(h => !h.aplicada).map(h => h.guia || '(sin guía)'), apk:R.apk };
-  }
-  return { anadirPeso, aplicarPendientes, hojasDeTextoPdf, primerJson, aplicar };
-})();
-// botón "Añadir peso" en el encabezado de cada guía de Pesos
-const _ekRenderPesoAP = ekRenderPeso;
-ekRenderPeso = function(){
-  _ekRenderPesoAP.apply(this, arguments);
-  const body = $id('psBody'); if (!body) return;
-  const recs = ekPesoRecs(), todas = recs.flatMap(r => r.guias.map(g => ({ r, g })));
-  let hs = [...body.querySelectorAll('.wg-h')];
-  if (!hs.length && todas.length === 1) { const h = document.createElement('div'); h.className = 'wg-h'; h.textContent = todas[0].g.numero_guia || 'Guía'; const ancla = body.querySelector('.wl'); if (ancla) body.insertBefore(h, ancla); else body.appendChild(h); hs = [h]; }
-  hs.forEach((h, i) => {
-    if (!todas[i] || h.querySelector('.ap-btn')) return;
-    h.classList.add('ap-h'); h.dataset.gi = i;
-    const b = document.createElement('button'); b.className = 'ap-btn'; b.innerHTML = ico('plus', 'ico-sm') + '<span>Añadir peso</span>';
-    b.onclick = e => { e.stopPropagation(); ekAnadirPesoElegir(i); };
-    h.appendChild(b);
-  });
-};
-let _ekApOcupado = false;
-function ekAnadirPesoElegir(i){
-  let inp = $id('apArchivo');
-  if (!inp) { inp = document.createElement('input'); inp.type = 'file'; inp.id = 'apArchivo'; inp.multiple = true; inp.hidden = true; inp.accept = 'application/pdf,image/*,.json,application/json'; document.body.appendChild(inp); }
-  inp.onchange = () => { const f = Array.from(inp.files || []); inp.value = ''; ekAnadirPeso(f, i); };
-  inp.click();
-}
-async function ekAnadirPeso(files, i){
-  files = Array.from(files || []); if (!files.length || _ekApOcupado) return;
-  const recs = ekPesoRecs(), todas = recs.flatMap(r => r.guias.map(g => ({ r, g }))), A = todas[i]; if (!A) return;
-  try { document.activeElement && document.activeElement.blur && document.activeElement.blur(); } catch (e) {}   // no perder lo escrito a mano
-  const esJson = files.some(f => /\.json$/i.test(f.name) || f.type === 'application/json');
-  _ekApOcupado = true; ekBusy(esJson ? 'Cargando pesos…' : 'Leyendo pesos…');
-  try {
-    const r = await EKAP.anadirPeso(files, A.g);
-    ekBusy(null); ekRenderPeso();
-    const h = $id('psBody') && $id('psBody').querySelector(`.wg-h[data-gi="${i}"]`);
-    if (h) { h.scrollIntoView({ block:'start', behavior:'smooth' }); h.classList.add('ap-lleno'); let n = h.nextElementSibling; const marcados = []; while (n && !n.classList.contains('wg-h')) { n.classList.add('ap-lleno'); marcados.push(n); n = n.nextElementSibling; } setTimeout(() => { h.classList.remove('ap-lleno'); marcados.forEach(x => x.classList.remove('ap-lleno')); }, 1600); }
-    const extra = [r.otras.length ? `también se llenó ${r.otras.join(', ')}` : '', r.pend.length && r.apk ? `se llenará al escanear: ${r.pend.join(', ')}` : ''].filter(Boolean).join(' · ');
-    if (r.propia) ekToast(`Guía ${A.g.numero_guia || ''}: ${r.propia.txt}${extra ? ' · ' + extra : ''}`, 'ok');
-    else ekToast(`Ese archivo no trae pesos de la guía ${A.g.numero_guia || ''}` + (extra ? ' · ' + extra : ''), 'bad');
-  } catch (e) { ekBusy(null); ekToast('No se pudo leer: ' + (e && e.message || e), 'bad'); }
-  finally { _ekApOcupado = false; }
-}
-// pendientes del .json: se llenan al escanear/abrir la guía
-const _ekOpenDetailAP = ekOpenDetail;
-ekOpenDetail = function(){ const r = _ekOpenDetailAP.apply(this, arguments); setTimeout(() => { try { if (EKAP.aplicarPendientes(true)) ekRenderDetail(); } catch (e) {} }, 300); return r; };
-/* =====================================================================
-   EUREKA 13.0 — HISTORIAL: una fila por carga
-   "Diamond Bridge - EG07-5652/5653/5654 · POB - EG07-123/122" · hora · guías · jabas · viaje · pallets.
-   Encabezados por día (Hoy / Ayer), búsqueda también por correlativo, carga abierta marcada,
-   guías escaneadas juntas = una carga, y se borra lo de más de 120 días.
-   ===================================================================== */
-const EK_HIST_DIAS = 120;
-function ekHistLimpiar(){
-  const lim = Date.now() - EK_HIST_DIAS * 864e5, antes = EK.state.receptions.length;
-  const viejas = EK.state.receptions.filter(r => !r.favorito && new Date(r.created).getTime() < lim);
-  if (!viejas.length) return;
-  EK.state.receptions = EK.state.receptions.filter(r => !viejas.includes(r));
-  viejas.forEach(r => r.guias.forEach(g => { try { [g.previewKey, g.pdfKey].forEach(k => { if (k) Promise.resolve(EKDB.del('files', k)).catch(() => {}); }); } catch (e) {} }));
-  if (EK.state.receptions.length !== antes) ekSave();
-}
-function ekHistProvBonito(cod, prov){ return tabCfg(cod).label || ekHistProvNombre(prov); }
-function ekHistProvNombre(prov){ return String(typeof pfCorrNombreProv === 'function' ? pfCorrNombreProv(prov) : prov || '').split(' ').map(w => w.length <= 3 || !/[AEIOU]/i.test(w) ? w.toUpperCase() : w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(' '); }
-function ekHistGuiasTxt(nums){
-  let serie = null; const vistos = new Set(), out = [];
-  nums.forEach(n0 => {
-    const n = String(n0 || '').replace(/\s+/g, '') || 's/n'; if (vistos.has(n)) return; vistos.add(n);
-    const m = n.match(/^(.*-)(\d+)$/);
-    if (m && m[1] === serie) out.push(m[2]); else { serie = m ? m[1] : null; out.push(n); }
-  });
-  return out.join('/');
-}
-function ekHistTitulo(u){
-  const grupos = [];
-  u.forEach(r => { let g = grupos.find(x => x.c === r.codigo); if (!g) grupos.push(g = { c:r.codigo, prov:(r.guias[0] || {}).proveedor, nums:[] }); r.guias.forEach(x => g.nums.push(x.numero_guia)); });
-  return grupos.map(g => `${ekHistProvBonito(g.c, g.prov)} - ${ekHistGuiasTxt(g.nums)}`).join(' · ');
-}
-function ekHistPallets(r){
-  return r.guias.reduce((s, g) => s + (g.lotes || []).reduce((a, l, i) => {
-    let inf = null; try { inf = buildRotuloDataForLote(g, i); } catch (e) {}
-    if (inf && inf.jabasPorRotulo) return a + inf.jabasPorRotulo.length;
-    const c = parseInt(l.cantidad, 10) || 0, cap = parseInt(g.capacity, 10) || ekCapDe(r.codigo) || 0;
-    return a + (c && cap ? Math.ceil(c / cap) : 0);
-  }, 0), 0);
-}
-function ekHistCorrelativos(r){
-  const out = [];
-  r.guias.forEach(g => (g.lotes || []).forEach((l, i) => { try { const inf = buildRotuloDataForLote(g, i); if (inf && inf.bigCode) out.push(inf.bigCode, pfCorrGuion(inf.bigCode)); } catch (e) {} }));
-  return out;
-}
-const _ekBuscableH = ekBuscable;
-ekBuscable = function(r){ return _ekBuscableH(r) + ' ' + ekNorm(ekHistCorrelativos(r).join(' ') + ' ' + r.guias.map(g => ekHistProvBonito(r.codigo, g.proveedor)).join(' ')); };
-function ekHistDia(t){
-  const hoy = ekTurnoISO(), d = new Date(hoy + 'T12:00:00'); d.setDate(d.getDate() - 1);
-  const ayer = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  const f = new Date(t + 'T12:00:00'), larga = isNaN(f) ? t : f.toLocaleDateString('es-PE');
-  return t === hoy ? 'Hoy · ' + larga : t === ayer ? 'Ayer · ' + larga : (isNaN(f) ? t : f.toLocaleDateString('es-PE', { weekday:'short', day:'2-digit', month:'2-digit', year:'numeric' }));
-}
-// carga abierta (la que está en pantalla) → marcada con el color del tema
-const _ekOpenDetailH = ekOpenDetail;
-ekOpenDetail = function(id){ try { EK.ui.cargaAct = (Array.isArray(id) ? id : String(id).split(',')).map(String); } catch (e) {} return _ekOpenDetailH.apply(this, arguments); };
-ekRenderScanLista = function(){
-  const box = $id('scList'); if (!box) return;
-  const hoy = ekTurnoISO(), q = ekNorm(EK.ui.scQ || '').trim(), sel = ekSelSet();
-  const coincide = r => !q || q.split(' ').every(w => ekBuscable(r).includes(w));
-  const todas = EK.state.receptions.slice().sort((a, b) => String(b.created).localeCompare(String(a.created)));
-  const unidades = ekUnidades(todas).filter(u => u.some(coincide));
-  const grupos = new Map();
-  unidades.forEach(u => { const k = u[0].turno || ekTurnoISO(u[0].created); if (!grupos.has(k)) grupos.set(k, []); grupos.get(k).push(u); });
-  if (!grupos.has(hoy) && !q) grupos.set(hoy, []);
-  const orden = [...grupos.keys()].sort((a, b) => b.localeCompare(a));
-  if (!EK.ui.scAbiertos) EK.ui.scAbiertos = new Set();
-  const act = new Set(EK.ui.cargaAct || []);
-  let n = 2;
-  const fila = u => {
-    const r = u[0], c = tabCfg(r.codigo), on = u.every(x => sel.has(x.id));
-    const err = u.reduce((s, x) => s + ekResumenRec(x).err, 0);
-    const jab = u.reduce((s, x) => s + ekJabasRec(x), 0), pal = u.reduce((s, x) => s + ekHistPallets(x), 0);
-    const cods = [...new Set(u.map(x => x.codigo))];
-    const tag = cods.length > 1 ? cods.length + 'P' : (r.codigo || '').toUpperCase();
-    const nG = new Set(u.flatMap(x => x.guias.map(g => ekCompacto(g.numero_guia) || g.id))).size;
-    const via = (u.flatMap(x => x.guias).find(g => g.numeroViaje) || {}).numeroViaje;
-    const t0 = u.reduce((m, x) => String(x.created) < m ? String(x.created) : m, String(r.created));
-    const hora = new Date(t0).toLocaleTimeString('es-PE', { hour:'2-digit', minute:'2-digit' });
-    const enPant = u.some(x => act.has(String(x.id)));
-    return `<button class="sc-row ekh-row k-in ${on ? 'sel' : ''} ${u.length > 1 ? 'junta' : ''} ${enPant ? 'ekh-on' : ''}" style="--i:${n++};--c:${c.bg}" data-open="${u.map(x => x.id).join(',')}">
-      <span class="sc-chk">${on ? ico('check', 'ico-sm') : ''}</span>
-      <span class="ekh-tag" style="--tc:${cods.length > 1 ? 'var(--acc,var(--fg))' : c.bg}">${esc(tag)}</span>
-      <span class="sc-t ekh-t"><b class="ekh-tit">${esc(ekHistTitulo(u))}</b><small>${hora} · ${nG} ${nG === 1 ? 'guía' : 'guías'}${jab ? ' · ' + jab.toLocaleString('es-PE') + ' jabas' : ''}${via ? ' · viaje ' + esc(via) : ''}</small></span>
-      ${err ? `<em class="bad">${err}</em>` : ''}<span class="ekh-r"><b>${pal || '—'}</b><span>pallets</span></span></button>`;
-  };
-  box.innerHTML = orden.map(t => {
-    const lista = grupos.get(t), esHoy = t === hoy, abierto = esHoy || !!q || EK.ui.scAbiertos.has(t);
-    const nC = lista.length, jabas = lista.reduce((s, u) => s + u.reduce((a, r) => a + ekJabasRec(r), 0), 0);
-    return `<div class="sc-grp ${abierto ? 'open' : ''}">
-      <button class="sc-h" data-t="${t}" ${esHoy ? 'disabled' : ''}><span>${esc(ekHistDia(t))}</span><span class="sc-hn">${nC} ${nC === 1 ? 'carga' : 'cargas'} · ${jabas.toLocaleString('es-PE')} jabas ${esHoy ? '' : ico('down', 'ico-sm')}</span></button>
-      <div class="sc-gl">${abierto ? (lista.length ? lista.map(fila).join('') : '<div class="sc-empty">Aún no hay guías en este turno. Toca + para escanear.</div>') : ''}</div></div>`;
-  }).join('') || `<div class="sc-empty">${q ? 'Nada coincide con la búsqueda' : 'Las guías que escanees aparecerán aquí'}</div>`;
-  box.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { const t = b.dataset.t; EK.ui.scAbiertos.has(t) ? EK.ui.scAbiertos.delete(t) : EK.ui.scAbiertos.add(t); ekRenderScanLista(); });
-  box.querySelectorAll('[data-open]').forEach(ekFilaPresionable);
-  ekPintarSelBar();
-};
-// guías escaneadas juntas (mismo lote de archivos) → una sola carga, si se pueden juntar
-const _ekEscanearH = ekEscanearArchivos;
-ekEscanearArchivos = async function(){
-  const antes = new Set(EK.state.receptions.map(r => r.id));
-  const r = await _ekEscanearH.apply(this, arguments);
-  try {
-    const nuevas = EK.state.receptions.filter(x => !antes.has(x.id));
-    const porGrupo = new Map();
-    nuevas.forEach(x => { const k = (EK_GRUPO[x.codigo] || x.codigo) + '|' + x.turno; if (!porGrupo.has(k)) porGrupo.set(k, []); porGrupo.get(k).push(x); });
-    let cambio = false;
-    porGrupo.forEach(rs => { if (rs.length > 1) { ekJuntar(rs); cambio = true; } });
-    if (cambio) { if (EKS.modo === 'scan') ekRenderScanLista(); const j = nuevas.find(x => x.junta); if (j) ekOpenDetail(EK.state.receptions.filter(x => x.junta === j.junta).map(x => x.id), true); }
-  } catch (e) { console.warn('historial', e); }
-  return r;
 };
 /* =====================================================================
    EUREKA 13.0 — PANTALLAS DE CARGA (6 al azar), BIENVENIDA CON FRASES Y VOZ
@@ -10258,30 +9764,6 @@ ekVerSplash = function(st){
   const e = $id('ekSplash'); if (!e) return;
   const f = ekFraseBienvenida();
   if (f) { const d = document.createElement('div'); d.className = 'spl-frase'; d.textContent = f; e.querySelector('.spl-in').appendChild(d); }
-};
-// voz de avisos (Ajustes → Sonido y vibración); el aviso de destino suena siempre
-const _ekVozUltL = new Map();
-function ekVozFrase(lista){
-  let i = Math.floor(Math.random() * lista.length);
-  if (lista.length > 1 && i === _ekVozUltL.get(lista)) i = (i + 1) % lista.length;
-  _ekVozUltL.set(lista, i); ekHablar(lista[i]);
-}
-function ekVozEscaneo(recs){
-  if (!ekPref('voz', false)) return;
-  const gs = recs.flatMap(r => r.guias.map(g => ({ g, c:r.codigo, id:r.id })));
-  if (!gs.length || gs.some(x => { try { return ekDestinoMal(x.g); } catch (e) { return false; } })) return;   // el destino ya habló
-  const errs = gs.flatMap(x => { try { return ekValidar(x.g, x.c, x.id).filter(v => v.nivel === 'error'); } catch (e) { return []; } });
-  if (!errs.length) { ekVozFrase(TTS_SCAN_OK); return; }
-  const pick = l => l[Math.floor(Math.random() * l.length)];
-  const motivos = [...new Set(errs.map(e => pick(TTS_ERROR_MOTIVO[e.campo] || ['error de datos'])))];
-  ekHablar(`${pick(TTS_ERROR_APERTURA)} ${motivos.slice(0, 3).join(', ')}.`);
-}
-const _ekEscanearVoz = ekEscanearArchivos;
-ekEscanearArchivos = async function(){
-  const antes = new Set(EK.state.receptions.map(r => r.id));
-  const r = await _ekEscanearVoz.apply(this, arguments);
-  try { ekVozEscaneo(EK.state.receptions.filter(x => !antes.has(x.id))); } catch (e) {}
-  return r;
 };
 /* ============================================================
    ARRANQUE
